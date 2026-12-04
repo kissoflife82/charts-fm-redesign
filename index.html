@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charts.fm Accessible Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE chart-magazine energy, kept calm and legible
+   IDEA a weekly chart magazine: black masthead, heavy condensed numbers, thick rules, a lead story per week
+   PICTURE the chart itself (plays as bars, movement spelled out); on Weekly stats, the lead all-kill block and listening bars
+   COLOUR white ground, black ink and masthead, Charts.fm red as the one accent; green/red movement always paired with ▲▼ and words
+   TYPE Archivo condensed 900 for ranks and headlines + Inter for text
+   LAYOUT masthead; title + week stepper; key figures; content in ruled sections; on phones rows become two-line cards */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131015);--ink:light-dark(#16121a,#f3eff5);--mute:light-dark(#57505c,#b5adba);
+--line:light-dark(#e4dfe6,#2f2934);--soft:light-dark(#f6f3f7,#1d1921);--red:light-dark(#c8102e,#ff6b7d);
+--band:#0d0d0d;--up:light-dark(#0a7a3b,#5be08f);--down:light-dark(#c8102e,#ff8a94);
+--new:light-dark(#1d4ed8,#9db8ff);--re:light-dark(#7a3fb0,#d2b0f4);--focus:light-dark(#1d4ed8,#9db8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.rk,.fig b,.big,.logo{font-family:Archivo,Inter,sans-serif;font-stretch:75%}
+h1{font-weight:900}
+.logo b{color:#ff4d63}
+a{color:var(--red)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;z-index:9}
+.skip:focus{top:12px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+header.top{background:var(--band);color:#fff}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;min-height:64px}
+.logo{font-size:26px;font-weight:900;color:#fff;text-decoration:none;margin-right:auto}
+nav.main{display:flex;gap:4px;flex-wrap:wrap}
+nav.main a,.ghost{color:#fff;text-decoration:none;padding:10px 14px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center;gap:8px;font-weight:500;background:none;border:0;font-size:16px;cursor:pointer}
+nav.main a[aria-current=page]{background:#fff;color:#0d0d0d}
+nav.main a:hover,.ghost:hover{background:rgba(255,255,255,.16)}
+nav.main a[aria-current=page]:hover{background:#fff}
+header.top :focus-visible{outline-color:#fff}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;padding-block:28px 18px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;font-size:17px}
+.step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+:root:not([data-theme=light]) .btn.pri{color:light-dark(#fff,#16121a)}
+.btn.warn{background:var(--down);border-color:var(--down);color:light-dark(#fff,#16121a)}
+.step select{min-height:44px;font:500 16px Inter,sans-serif;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%;width:17.5em}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:22px}
+.fig{background:var(--bg);padding:14px 18px}
+.fig span{display:block;color:var(--mute);font-size:14px}
+.fig b{display:block;font-size:22px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+.fig small{color:var(--mute);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:10px}
+[role=tablist]{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+[role=tab]{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:none;color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
+[role=tab][aria-selected=true]{background:var(--red);color:#fff}
+:root:not([data-theme=light]) [role=tab][aria-selected=true]{color:light-dark(#fff,#16121a)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.search{margin-left:auto;display:flex;align-items:center}
+.search input{min-height:44px;width:14em;font:16px Inter,sans-serif;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.hint{color:var(--mute);font-size:14px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+caption{text-align:left;padding:0 0 8px;color:var(--mute);font-size:14px}
+th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:10px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th.n,td.n{text-align:right}
+td.rk{font-size:26px;font-weight:800;width:3ch;text-align:right;padding-right:14px}
+tr.hit{background:var(--soft)}
+.nm b{font-weight:600;font-size:17px;display:block;line-height:1.25}
+.nm span{color:var(--mute);font-size:15px}
+.nm .meta{display:none}
+.mv{display:inline-flex;align-items:center;gap:3px;font-weight:600;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}.same{color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.tag.re{color:var(--re)}.tag.nw{color:var(--new)}
+.pk{white-space:nowrap}.pk small{color:var(--mute);font-size:13px}
+.pl{width:22%;min-width:120px}
+.pl .v{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.pl .v small{font-weight:500}
+.track{height:6px;border-radius:3px;background:var(--soft);margin-top:5px}
+.track i{display:block;height:100%;border-radius:3px;background:var(--red)}
+.more{width:52px;text-align:right}
+.more button{width:44px;height:44px;border-radius:10px;border:1.5px solid transparent;background:none;color:var(--ink);cursor:pointer}
+.more button:hover{border-color:var(--line)}
+.more svg{transition:transform .2s}
+.more button[aria-expanded=true] svg{transform:rotate(180deg)}
+tr.det td{background:var(--soft);padding:16px 18px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr));gap:12px 24px;margin:0}
+.dl dt{color:var(--mute);font-size:14px}.dl dd{margin:0;font-weight:600}
+.cmp{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:14px;max-width:520px}
+.cmp .track{height:12px;margin:0}.cmp .track.prev i{background:var(--mute)}
+.empty{padding:40px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:14px}
+details.drops{margin:26px 0;border:1px solid var(--line);border-radius:14px;padding:4px 18px}
+details.drops summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;font-size:17px}
+.scroll{overflow-x:auto}
+.note{color:var(--mute);font-size:14px;padding-block:8px 40px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(560px,calc(100% - 32px));width:100%;background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,6,12,.55)}
+dialog form{padding:22px}
+dialog h2{margin:0 0 4px;font-size:26px}
+fieldset{border:0;padding:0;margin:18px 0 0}
+legend{font-weight:600;padding:0;margin-bottom:8px}
+.fld{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:12px}
+.fld label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.fld input,.fld select{min-height:44px;font:16px Inter,sans-serif;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.opt{display:flex;align-items:center;gap:10px;min-height:40px}
+.opt input{width:20px;height:20px;accent-color:var(--red)}
+.row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+.callout{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--soft);border-left:4px solid var(--down);font-size:15px}
+.lead{background:#0d0d0d;color:#fff;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 36px;margin-bottom:8px}
+.lead .kick{color:#ff4d63;font-weight:600;margin:0 0 6px}
+.lead h2{font-size:clamp(32px,4.6vw,50px);line-height:1.02;letter-spacing:-.01em;margin:0;font-weight:900;text-wrap:balance}
+.lead p{color:#d9d4dc;font-size:17px;margin:12px 0 0;max-width:34em}
+.ones{display:grid;align-content:center}
+.one{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;padding:10px 0;border-top:1px solid #3a3a3a}
+.one:first-child{border-top:0}
+.one .big{font-size:56px;line-height:.9;font-weight:900;color:#ff4d63;grid-row:1/3}
+.one span{color:#b9b3bd;font-size:14px}.one b{font-size:19px;line-height:1.2}
+.jump{display:flex;gap:6px;overflow-x:auto;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.jump button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.jump button:hover{border-color:var(--ink)}
+@media(min-width:900px){.jump{position:sticky;top:0;z-index:3}}
+.sec{border-top:5px solid var(--ink);padding-top:12px;margin-top:34px;scroll-margin-top:64px}
+.sec h2{font-size:clamp(28px,3.6vw,38px);line-height:1.05;margin:0;font-weight:900;text-wrap:balance}
+.sec h2:focus{outline:none}
+.dek{color:var(--mute);margin:4px 0 18px;font-size:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px}
+.col h3{font-size:17px;margin:0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.it{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.it .big{font-size:32px;line-height:1;font-weight:900;text-align:right;white-space:nowrap}
+.it b{display:block;font-weight:600;line-height:1.3}.it div>span{color:var(--mute);font-size:14px}
+.it .big span{font-size:.6em;vertical-align:.25em;margin-right:2px}
+.stat4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));gap:0 28px}
+.stat4 div{border-bottom:1px solid var(--line);padding:10px 0 14px}
+.stat4>div>span{color:var(--mute);font-size:14px;display:block}
+.stat4 .big{display:block;font-size:clamp(40px,5vw,56px);line-height:1;font-weight:900;margin:4px 0}
+.vb{display:flex;align-items:flex-end;gap:5px;height:190px;border-bottom:2px solid var(--ink);padding-top:22px}
+.vb div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.vb i{display:block;width:100%;background:color-mix(in srgb,var(--mute) 45%,var(--bg));border-radius:3px 3px 0 0}
+.vb .cur i{background:var(--red)}
+.vb small{font-size:13px;font-weight:600;white-space:nowrap}
+.xl{display:flex;gap:5px;margin-top:4px}.xl span{flex:1;text-align:center;font-size:13px;color:var(--mute)}
+.hr{display:grid;grid-template-columns:2.6em minmax(0,1fr) 2.6em;gap:10px;align-items:center;padding:4px 0}
+.hr .track{height:16px;margin:0}.hr .n{text-align:right;font-weight:600}
+.hr.top .track i{background:var(--red)}.hr.top span{font-weight:700}
+.lr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.lr .track{height:14px;margin:0}.lr .n{font-weight:600;white-space:nowrap}
+@media(max-width:520px){.xl span:nth-child(even){visibility:hidden}.lr{grid-template-columns:minmax(0,8em) minmax(0,1fr) auto}}
+@media(max-width:640px){
+ .search{margin-left:0;width:100%}.search input{width:100%}
+ #chart thead{display:none}
+ #chart tr.r{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+ #chart tr.r td{border:0;padding:2px 0}
+ #chart td.rk{grid-row:1;grid-column:1;width:auto;padding:0;font-size:24px;text-align:left}
+ #chart td.mvc{grid-row:2;grid-column:1;font-size:13px}
+ #chart td.nm{grid-row:1/3;grid-column:2}
+ #chart td.pl{grid-row:1;grid-column:3;width:6.5em;min-width:0}
+ #chart td.more{grid-row:2;grid-column:3;width:auto}
+ #chart td.pkc,#chart td.toc{display:none}
+ .nm .meta{display:block;font-size:13px}
+ #chart tr.det{display:block}#chart tr.det td{display:block}
+}
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9em),1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:0 0 6px}
+.dg div{background:var(--bg);padding:10px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dg span{display:block;color:var(--mute);font-size:13px}
+.dg b{display:block;font-family:Archivo,Inter,sans-serif;font-stretch:75%;font-size:30px;line-height:1.1;font-weight:900}
+.dg small{color:var(--mute);font-size:13px}
+tr.det h4{margin:16px 0 6px;font-size:15px}
+.hfig{position:relative;height:190px;background:var(--bg);border:1px solid var(--line)}
+.hfig svg{position:absolute;inset:0;width:100%;height:100%}
+.hs .gd{stroke:var(--line)}.hs text{fill:var(--mute);font:13px Inter,sans-serif}
+.hs .ln{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}.hs .dt{fill:var(--ink)}
+.hs .o{fill:var(--red)}.hs .nw{fill:var(--red);stroke:var(--bg);stroke-width:2.5}
+.runs{display:grid;gap:12px}
+.run p{margin:0 0 6px;font-size:14px;color:var(--mute)}.run p b{color:var(--ink)}
+.rc{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
+.rc li{min-width:36px;height:36px;padding:0 4px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:6px;font-weight:600;font-size:14px;background:var(--bg)}
+.rc li.o{background:var(--red);border-color:var(--red);color:light-dark(#fff,#16121a)}
+.how{margin:12px 0 0;font-size:15px}.how summary{cursor:pointer;font-weight:600;padding:9px 0}
+.how p{margin:4px 0 8px;max-width:62ch}
+.lv-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));column-gap:28px;border-top:5px solid var(--ink);margin-bottom:18px}
+.lv-top>div{padding:12px 0 14px;border-bottom:1px solid var(--line)}
+.lv-top>div>span{color:var(--mute);font-size:14px;display:block}
+.lv-top .big{display:block;font-size:clamp(34px,4.4vw,48px);line-height:1;font-weight:900;margin:4px 0;overflow-wrap:anywhere}
+.lv-top small{color:var(--mute);font-size:14px}
+.prog{height:8px;background:var(--soft);border-radius:4px;margin-top:8px}.prog i{display:block;height:100%;background:var(--red);border-radius:4px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.paused .dot{background:var(--mute)}
+.lvhead .step{gap:12px}
+#lvStat{color:var(--mute);font-size:15px;white-space:nowrap}
+.lv-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px 32px;align-items:start}
+@media(max-width:860px){.lv-grid{grid-template-columns:minmax(0,1fr)}}
+.fdh{font-size:24px;line-height:1.1;font-weight:900;margin:0;padding:8px 0 6px;border-bottom:2px solid var(--ink)}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.feed b{font-weight:600}.feed span{color:var(--mute);font-size:14px;grid-column:1}.feed time{color:var(--mute);font-size:14px;white-space:nowrap;grid-row:1;grid-column:2}
+.feed li:first-child b{color:var(--red)}
+.gp{color:var(--mute);font-size:14px}
+.just{color:var(--red);font-weight:700;font-size:13px;margin-left:6px;white-space:nowrap}
+.nm .gpm{display:none}
+@media(prefers-reduced-motion:no-preference){.dot{animation:pulse 1.6s infinite}.paused .dot{animation:none}#lvTable tr.bump td{animation:bump 1.8s ease-out}}
+@keyframes pulse{50%{opacity:.25}}
+@keyframes bump{from{background:color-mix(in srgb,var(--red) 20%,var(--bg))}}
+@media(max-width:640px){#lvTable thead{display:none}
+ #lvTable tr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+ #lvTable td{border:0;padding:2px 0}
+ #lvTable td.rk{grid-row:1;grid-column:1;width:auto;padding:0;font-size:24px;text-align:left}
+ #lvTable td.mvc{grid-row:2;grid-column:1;font-size:13px}
+ #lvTable td.nm{grid-row:1/3;grid-column:2}
+ #lvTable td.pl{grid-row:1;grid-column:3;width:6.5em;min-width:0}
+ #lvTable td.wc{grid-row:2;grid-column:3;text-align:right}
+ #lvTable td.gpc{display:none}
+ .nm .gpm{display:block;font-size:13px}}
+[hidden]{display:none!important}
+.lnk{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:currentColor}
+#prof{max-width:min(760px,calc(100% - 32px))}
+#prof .pf{padding:22px;position:relative}
+#prof h2{font-size:clamp(30px,4vw,40px);font-weight:900;margin:0;padding-right:56px}
+#prof h3{font-size:17px;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+#profClose{position:absolute;right:14px;top:14px}
+.pl-list{list-style:none;margin:0;padding:0}
+.pl-list li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pl-list .rk{font-size:24px;font-weight:900;text-align:right}
+.pl-list b{display:block;font-weight:600}.pl-list span:not(.rk){color:var(--mute);font-size:14px}
+#cpTxt{width:100%;font:14px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.star{width:44px;height:44px;border-radius:10px;border:1.5px solid transparent;background:none;color:var(--mute);font-size:22px;cursor:pointer}
+.star[aria-pressed=true]{color:var(--red)}.star:hover{border-color:var(--line)}
+.pace{display:block;color:var(--mute);font-size:13px;margin-top:3px;white-space:nowrap}
+.watch{margin:0 0 10px;padding:10px 14px;border:1.5px solid var(--ink);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.watch b{font-weight:700}.watch span{white-space:nowrap}
+.hide-pr .mvc,.hide-pk .pkc,.hide-to .toc,.hide-pp .pd{display:none!important}
+@media(prefers-reduced-motion:reduce){.more svg{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to chart</a>
+<header class="top">
+ <div class="wrap">
+  <a class="logo" href="#artists">Charts<b>.fm</b></a>
+  <nav class="main" aria-label="Main">
+   <a href="#artists" id="navCharts">Weekly chart</a>
+   <a href="#stats" id="navStats">Weekly stats</a>
+   <a href="#weekly-live" id="navLive">Live</a>
+   <a href="#records" id="navRecords">Records</a>
+   <button class="ghost" id="openSettings" type="button" aria-haspopup="dialog">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    Settings</button>
+  </nav>
+ </div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <div class="head" id="wkHead">
+   <div>
+    <h1 id="title">limonarto's week 280</h1>
+    <p class="sub" id="range">Nov 20 – 26, 2026</p>
+   </div>
+   <div class="step" role="group" aria-label="Choose week">
+    <button class="btn" id="first" type="button" aria-label="First week">« First</button>
+    <button class="btn" id="prev" type="button" aria-label="Previous week">‹ Prev</button>
+    <label class="sr" for="weekSel">Week</label>
+    <select id="weekSel"></select>
+    <button class="btn" id="next" type="button" aria-label="Next week">Next ›</button>
+    <button class="btn" id="last" type="button" aria-label="Latest week">Latest »</button>
+   </div>
+  </div>
+ <section id="charts">
+  <div class="figs" id="figs" aria-label="This week at a glance"></div>
+  <div class="bar">
+   <div role="tablist" aria-label="Chart type" id="tabs">
+    <button role="tab" id="t-artists" aria-controls="panel" data-k="artists">Artists</button>
+    <button role="tab" id="t-albums" aria-controls="panel" data-k="albums">Albums</button>
+    <button role="tab" id="t-tracks" aria-controls="panel" data-k="tracks">Tracks</button>
+   </div>
+   <div class="chips" role="group" aria-label="Show only" id="chips">
+    <button type="button" data-f="all" aria-pressed="true">All</button>
+    <button type="button" data-f="up" aria-pressed="false">Climbing</button>
+    <button type="button" data-f="down" aria-pressed="false">Falling</button>
+    <button type="button" data-f="back" aria-pressed="false">New &amp; returning</button>
+   </div>
+   <button class="btn" type="button" id="copyChart">Copy as text</button>
+   <div class="search"><label class="sr" for="q">Search this chart</label><input id="q" type="search" placeholder="Search this chart" autocomplete="off"></div>
+  </div>
+  <p class="hint">Tip: press ← or → to change week. Select a row's arrow for its full stats.</p>
+  <div id="panel" role="tabpanel"></div>
+  <div id="drops"></div>
+ </section>
+
+ <section id="stats" hidden></section>
+ <section id="livePage" hidden></section>
+
+ <section id="records" hidden>
+  <div class="head"><div><h1>Records</h1><p class="sub">limonarto's all-time chart history</p></div></div>
+  <div class="seg chips" role="group" aria-label="Record" id="recSeg">
+   <button type="button" data-r="ones" aria-pressed="true">Most weeks at #1: tracks</button>
+   <button type="button" data-r="pak" aria-pressed="false">Perfect all-kills, 2026</button>
+   <button type="button" data-r="pts" aria-pressed="false">Most chart points: artists</button>
+  </div>
+  <div id="recBody"></div>
+ </section>
+ <p class="note">Sample data copied from your screenshots (week 280 artists and albums, drop-outs, records). The tracks chart, the scrobble and listening figures, and chart histories before this week are illustrative: histories are generated to fit each entry's real peak, weeks on chart and position, except Say Now's first four runs, which come from your screenshot. Weekly.live is a simulation. Other weeks aren't included in this prototype.</p>
+</main>
+<div id="live" class="sr" aria-live="polite"></div>
+<dialog id="prof" aria-labelledby="profT"><div class="pf"><button class="btn" type="button" id="profClose" aria-label="Close">✕</button><div id="profBody"></div></div></dialog>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+ <form id="setForm" method="dialog">
+  <h2 id="dlgT">Settings</h2>
+  <p class="sub" style="font-size:15px">Display options apply right away. Account options rebuild your charts.</p>
+  <fieldset><legend>Show columns</legend>
+   <label class="opt"><input type="checkbox" id="c-pr" checked> Movement since last week</label>
+   <label class="opt"><input type="checkbox" id="c-pk" checked> Peak position</label>
+   <label class="opt"><input type="checkbox" id="c-to" checked> Weeks on chart</label>
+   <label class="opt"><input type="checkbox" id="c-pp" checked> Change in plays</label>
+  </fieldset>
+  <fieldset><legend>Show movement as</legend>
+   <label class="opt"><input type="radio" name="mode" value="diff" checked> Places moved (▲ 3)</label>
+   <label class="opt"><input type="radio" name="mode" value="prev"> Last week's position (was #5)</label>
+  </fieldset>
+  <fieldset><legend>Account and chart rules</legend>
+   <div class="fld">
+    <label>Last.fm user<input id="s-user" value="limonarto" autocomplete="off"></label>
+    <label>Weeks start on<select id="s-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option selected>Friday</option><option>Saturday</option><option>Sunday</option></select></label>
+    <label>Charts start from<input id="s-start" type="date" value="2021-07-21"></label>
+    <label>Chart length<select id="s-size"><option>20</option><option>30</option><option selected>40</option><option>50</option><option>100</option></select></label>
+   </div>
+   <p class="hint" style="margin-top:8px">20 to 40 positions builds fastest.</p>
+  </fieldset>
+  <div class="callout" id="confirm" hidden role="alert">
+   <b>Rebuild all 280 weeks?</b><br>You changed account or chart rules. Charts.fm will fetch your Last.fm history again and recalculate every chart. Your current records will be replaced.
+  </div>
+  <div class="row">
+   <button class="btn" type="button" id="cancel">Cancel</button>
+   <button class="btn pri" type="submit" id="save">Save</button>
+  </div>
+ </form>
+</dialog>
+
+<script>
+{
+const LATEST=280;
+// [rank, move, peak, timesAtPeak, weeks, title, artist, plays, playChange]
+const D={artists:[
+[1,0,1,6,37,'Say Now','',49,-18],[2,1,1,9,131,'Yves','',25,13],[3,'RE',3,1,22,'Shygirl','',17,'RE'],
+[4,-2,2,1,11,'RoRo','',16,-27],[5,'RE',5,1,2,'cece natalie','',12,'RE'],[6,0,1,6,104,'XG','',8,-1],
+[7,18,2,1,10,'CHXRRY','',7,4],[8,2,1,2,60,'Kim Petras','',7,1],[9,'RE',2,1,20,'CL','',6,'RE'],
+[10,-1,1,8,39,'Madonna','',6,-1],[11,'RE',1,5,166,'aespa','',4,'RE'],[12,3,1,15,151,'Charli xcx','',4,0],
+[13,'RE',3,1,39,'Jace Cameron','',4,'RE'],[14,'RE',1,8,92,'Loona','',4,'RE'],[15,'RE',2,1,5,'NAYEON','',4,'RE'],
+[16,'RE',1,5,59,'Red Velvet','',4,'RE'],[17,'RE',3,1,9,'SMERZ','',4,'RE'],[18,'RE',1,3,86,'Tinashe','',4,'RE']],
+albums:[
+[1,0,1,4,15,'Say What You See','Say Now',37,-15],[2,0,2,1,4,'Third world fantasy (M.M.F.F.) Mixtape','RoRo',16,-22],
+[3,'RE',3,1,2,'SWALLOW!','Shygirl',13,'RE'],[4,'RE',4,1,3,'Miss Behaves','cece natalie',12,'RE'],
+[5,4,1,2,10,'Cute & Anxiety','Yves',12,6],[6,19,1,2,51,'NAIL','Yves',11,8],[7,8,7,1,4,'hot & talking','Say Now',10,6],
+[8,-2,1,4,61,"Detour (Rare N' Deluxe)",'Kim Petras',7,1],[9,'RE',9,1,2,'U, ME & MY EGO (Deluxe)','CHXRRY',5,'RE'],
+[10,10,1,6,18,'CONFESSIONS II','Madonna',5,2],[11,-6,5,1,6,'DEPENDS','XG',5,-2],[12,'RE',12,1,2,'ICONIC','CL',4,'RE'],
+[13,'RE',13,1,2,'NA-sty','NAYEON',4,'RE'],[14,'RE',7,1,4,'Lucky[Hymn]','Shygirl',4,'RE'],[15,'RE',1,2,28,'Popstar','Tinashe',4,'RE']],
+tracks:[
+[1,2,1,2,6,'Hot & talking','Say Now',14,5],[2,-1,1,3,9,'No pyjamas','Say Now',11,-6],[3,'NEW',3,1,1,'Hysteric','Yves',9,'NEW'],
+[4,6,4,1,8,'NAIL (feat. Lolo Zouaï)','Yves',8,3],[5,'RE',5,1,3,'Toy','Shygirl',7,'RE'],[6,-3,2,1,7,'Daydream','RoRo',6,-4],
+[7,'NEW',7,1,1,'Lovers Rock','cece natalie',6,'NEW'],[8,1,8,1,4,'GALA','XG',5,0],[9,-4,1,2,12,'HYPNOTIZE','XG',5,-3],
+[10,'RE',10,1,2,'Ego Trip','CHXRRY',4,'RE'],[11,0,9,1,5,'Freak It','Kim Petras',4,0],[12,'NEW',12,1,1,'Vogue (Live)','Madonna',4,'NEW']]};
+const DROPS={artists:[[5,1,26,104,'underscores',9],[8,2,1,27,'Porter Robinson',8],[12,2,1,50,'AOA',5],[14,4,1,17,'Rebecca Black',5],
+[16,1,2,60,'Coco & Clair Clair',4],[17,12,1,4,'isid or',4],[19,2,1,12,'Tommy Fleece',4],[20,1,3,101,'TWICE',4],[22,5,1,17,'AtHeart',3],
+[23,1,4,63,'Babymorocco',3],[24,24,1,3,'Capsule',3],[26,14,1,4,'Destin Conrad',3],[27,9,1,9,'Dexter in the Newsagent',3],
+[28,2,1,22,'f(x)',3],[30,3,1,25,'Hux',3],[31,18,1,5,'LilM',3],[32,2,1,5,'NCT DREAM',3],[33,2,1,9,'The Deep',3]]};
+const ONES=[[8,'NAIL (feat. Lolo Zouaï)','Yves'],[6,'HYPNOTIZE','XG'],[6,'Love Options','BESTie'],[4,'BLACKHOLE','IVE'],[4,'Music','underscores'],
+[4,'Lemonade','aespa'],[4,'GO!','iKeda'],[4,'Party','Troye Sivan'],[4,'KISS N TELL','aespa'],[3,'Love Me Like This','NMIXX'],[3,'Viola','Yves'],
+[2,'r u ok?','ifeye'],[2,'Freak It','Kim Petras'],[2,"Can't Keep A Beat",'Say Now'],[2,"I'm your first",'flowerovlove'],[2,'GALA','XG'],[2,'ATTITUDE','IVE']];
+const PAK=[[280,4,'Say Now','Say What You See','Hot & talking'],[279,3,'Say Now','Say What You See','No pyjamas'],[276,4,'Yves','Cute & Anxiety','Hysteric'],
+[275,4,'IVE','Looks Can Kill','Looks Can Kill'],[274,2,'Troye Sivan',"She's the Best",'Canada Dry'],[269,2,'BESTie','Love Options','Love Options']];
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+let prefs={cols:{pr:1,pk:1,to:1,pp:1},mode:'diff',user:'limonarto',day:'Friday',start:'2021-07-21',size:'40'};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('cfm-prefs')||'{}'))}catch(e){}
+const st={week:LATEST,tab:'artists',f:'all',q:'',open:new Set(),rec:'ones'};
+const say=t=>{$('#live').textContent='';setTimeout(()=>$('#live').textContent=t,30)};
+
+function range(n){
+ const s=new Date(2026,10,20);s.setDate(s.getDate()-(LATEST-n)*7);
+ const e=new Date(s);e.setDate(e.getDate()+6);
+ const m=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+ return m(s)+' – '+(s.getMonth()===e.getMonth()?e.getDate():m(e))+', '+e.getFullYear();
+}
+$('#weekSel').innerHTML=Array.from({length:LATEST},(_,i)=>LATEST-i).map(n=>`<option value="${n}">Week ${n} · ${range(n)}</option>`).join('');
+
+const kind=()=>({artists:'artist',albums:'album',tracks:'track'})[st.tab];
+function move(r){
+ const m=r[1];
+ if(m==='RE')return '<span class="tag re">Re-entry</span>';
+ if(m==='NEW')return '<span class="tag nw">New</span>';
+ if(prefs.mode==='prev')return m===0?'<span class="mv same">Same</span>':`<span class="mv">was #${r[0]+m}</span>`;
+ if(m===0)return '<span class="mv same"><span aria-hidden="true">–</span> Same</span>';
+ return m>0?`<span class="mv up"><span aria-hidden="true">▲</span> ${m}<span class="sr"> up from ${r[0]+m}</span></span>`
+          :`<span class="mv down"><span aria-hidden="true">▼</span> ${-m}<span class="sr"> down from ${r[0]+m}</span></span>`;
+}
+const peak=r=>`#${r[2]}`+(r[3]>1?` <small>${r[3]} wks</small>`:'');
+function pchg(r){const p=r[8];
+ if(p==='RE'||p==='NEW')return '<small class="same">new this week</small>';
+ if(p===0)return '<small class="same">same</small>';
+ return `<small class="${p>0?'up':'down'}">${p>0?'+':'−'}${Math.abs(p)}</small>`;}
+function match(r){
+ const m=r[1];
+ if(st.f==='up'&&!(typeof m==='number'&&m>0))return false;
+ if(st.f==='down'&&!(typeof m==='number'&&m<0))return false;
+ if(st.f==='back'&&typeof m==='number')return false;
+ return !st.q||(r[5]+' '+r[6]).toLowerCase().includes(st.q.toLowerCase());
+}
+const CHLEN=40,BONUS=10,Y26=234;
+const pts=k=>Math.max(0,CHLEN+1-k)+(k===1?BONUS:0);
+const wkStart=w=>{const d=new Date(2026,10,20);d.setDate(d.getDate()-(LATEST-w)*7);return d;};
+const fmtD=(d,y)=>d.toLocaleDateString('en-US',y?{month:'short',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'});
+// Say Now's first four runs are from the screenshot; the rest of every history is generated to fit the real peak, weeks and position
+const FIX={'artists|Say Now':{runs:[[217,[1,5,18]],[234,[11]],[243,[5]],[246,[9]],[248,15],[265,16]],plays:770}};
+const HC={};
+function rng(str){let s=7;for(const c of str)s=(s*31+c.charCodeAt(0))%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647;}
+function hist(r,tab){
+ const key=tab+'|'+r[5]+'|'+r[6];if(HC[key])return HC[key];
+ const R=rng(key),c=r[0],mv=r[1],p=r[2],W=r[4],fx={},f=FIX[tab+'|'+r[5]];let weeks=[];
+ if(f)f.runs.forEach(([s,v])=>{const n=Array.isArray(v)?v.length:v;for(let i=0;i<n;i++){weeks.push(s+i);if(Array.isArray(v))fx[s+i]=v[i];}});
+ else{
+  let L0=mv==='NEW'||W<2?W:mv==='RE'?1:Math.min(W,Math.max(2,Math.round(W*(.15+R()*.4))));
+  let rest=W-L0,k=rest?Math.min(rest,Math.max(1,1+Math.floor(R()*Math.min(6,W/3)))):0;
+  const ws=Array.from({length:k},()=>.3+R()),sw=ws.reduce((a,b)=>a+b,0);
+  const parts=ws.map(x=>Math.max(1,Math.floor(x/sw*rest)));let d=rest-parts.reduce((a,b)=>a+b,0);
+  while(d<0){const i=parts.indexOf(Math.max(...parts));parts[i]--;d++;}if(k)parts[0]+=d;
+  const gmax=Math.max(1,Math.floor(Math.min(10,(LATEST-W)/Math.max(1,k))));
+  let end=LATEST;for(let i=0;i<L0;i++)weeks.push(end-i);end-=L0;
+  for(let j=k-1;j>=0;j--){end-=1+Math.floor(R()*gmax);for(let i=0;i<parts[j];i++)weeks.push(end-i);end-=parts[j];}
+  weeks.sort((a,b)=>a-b);
+ }
+ fx[LATEST]=c;if(typeof mv==='number')fx[LATEST-1]=c+mv;
+ const lo=Math.min(CHLEN,p+1);let v=lo+Math.floor(R()*(CHLEN-lo)*.4),prevW=-9;
+ const rows=weeks.map(w=>{if(w!==prevW+1)v=lo+Math.floor(R()*(CHLEN-lo)*.45);else v=Math.max(lo,Math.min(CHLEN,v+Math.round((R()-.5)*7+(lo+(CHLEN-lo)*.3-v)*.15)));prevW=w;return {w,rank:fx[w]??v,fixed:w in fx};});
+ const have=rows.filter(x=>x.rank===p).length;let need=Math.max(0,(p===1?r[3]:1)-have);
+ const free=rows.filter(x=>!x.fixed);
+ if(need&&free.length){let i=Math.floor(R()*Math.max(1,free.length-need));while(need--&&free[i])free[i++].rank=p;}
+ const prev=typeof r[8]==='number'?r[7]-r[8]:null;
+ rows.forEach(x=>x.plays=x.w===LATEST?r[7]:x.w===LATEST-1&&prev!==null?prev:Math.max(2,Math.round(r[7]*Math.pow(c/x.rank,.6)*(.8+R()*.4))));
+ if(f&&f.plays){const o=rows.filter(x=>x.w<LATEST-1),tg=f.plays-rows.filter(x=>x.w>=LATEST-1).reduce((s,x)=>s+x.plays,0),sm=o.reduce((s,x)=>s+x.plays,0);
+  o.forEach(x=>x.plays=Math.max(1,Math.round(x.plays*tg/sm)));o[o.length-1].plays+=tg-o.reduce((s,x)=>s+x.plays,0);}
+ const runs=[];rows.forEach((x,i)=>{if(!i||x.w!==rows[i-1].w+1)runs.push([]);runs[runs.length-1].push(x);});
+ return HC[key]={key,rows,runs,points:rows.reduce((s,x)=>s+pts(x.rank),0),plays:rows.reduce((s,x)=>s+x.plays,0)};
+}
+const HOW=`<details class="how"><summary>How chart points work</summary><p>Every week on your chart earns points by position: 41 minus the position, so #2 earns 39 and #40 earns 1. A week at #1 earns 40 plus a 10-point bonus, 50 in all. Points add up over every week, so long runs and high peaks both count, the same idea year-end charts use.</p></details>`;
+function detail(r,tab){
+ const h=hist(r,tab),R0=h.rows,lw=R0.find(x=>x.w===LATEST-1),deb=R0[0],nm=esc(r[5]);
+ const status=r[1]==='RE'?'Re-entry':r[1]==='NEW'?'Debut':r[1]===0?'Held':r[1]>0?`Up ${r[1]}`:`Down ${-r[1]}`;
+ const ones=R0.filter(x=>x.rank===r[2]).length;
+ const runHTML=run=>{const s=wkStart(run[0].w),e=wkStart(run[run.length-1].w);e.setDate(e.getDate()+6);
+  return `<div class="run"><p><b>${plural(run.length,'week')}</b> · ${fmtD(s,s.getFullYear()!==e.getFullYear())} – ${fmtD(e,true)}</p><ol class="rc">${run.map(x=>`<li class="${x.rank===1?'o':''}" aria-label="Week ${x.w}: number ${x.rank}">${x.rank}</li>`).join('')}</ol></div>`;};
+ const rs=h.runs,recent=rs.slice(-3).reverse(),older=rs.slice(0,-3).reverse();
+ return `<div class="dg">
+ <div><span>This week</span><b>#${r[0]}</b><small>${status}</small></div>
+ <div><span>Last week</span><b>${lw?'#'+lw.rank:'–'}</b><small>${lw?'':'Off the chart'}</small></div>
+ <div><span>Peak</span><b>#${r[2]}</b><small>${plural(ones,'week')} there</small></div>
+ <div><span>Debut</span><b>#${deb.rank}</b><small>${fmtD(wkStart(deb.w),true)}</small></div>
+ <div><span>Weeks on chart</span><b>${r[4]}</b><small>in ${plural(rs.length,'run')}</small></div>
+ <div><span>Chart points</span><b>${h.points.toLocaleString('en-US')}</b><small>+${pts(r[0])} this week</small></div>
+ <div><span>Plays while charting</span><b>${h.plays.toLocaleString('en-US')}</b><small>${r[7]} this week</small></div></div>
+ <h4>Chart history</h4>
+ <div class="hfig"><svg class="hs" data-key="${esc(h.key)}" role="img" aria-label="${nm} chart history: debuted at number ${deb.rank} in ${wkStart(deb.w).toLocaleDateString('en-US',{month:'long',year:'numeric'})}, peaked at number ${r[2]}, now number ${r[0]}."></svg></div>
+ <h4>Chart runs, newest first</h4><div class="runs">${recent.map(runHTML).join('')}</div>
+ ${older.length?`<details class="how"><summary>Show ${plural(older.length,'earlier run')}</summary><div class="runs">${older.map(runHTML).join('')}</div></details>`:''}
+ ${HOW}`;
+}
+function drawHist(s){
+ const h=HC[s.dataset.key],W=s.clientWidth,H=s.clientHeight;if(!h||!W)return;
+ const L=30,Rm=12,T=12,B=26,w0=h.rows[0].w,sp=Math.max(1,LATEST-w0);
+ const x=w=>L+(w-w0)/sp*(W-L-Rm),y=k=>T+(k-1)/(CHLEN-1)*(H-T-B);
+ let g=[1,10,20,30,40].map(k=>`<line class="gd" x1="${L}" x2="${W-Rm}" y1="${y(k)}" y2="${y(k)}"/><text x="${L-6}" y="${y(k)+4}" text-anchor="end">${k}</text>`).join('');
+ g+=h.runs.map(run=>run.length>1?`<path class="ln" d="${run.map((p,i)=>(i?'L':'M')+x(p.w).toFixed(1)+' '+y(p.rank).toFixed(1)).join('')}"/>`:`<circle class="dt" cx="${x(run[0].w)}" cy="${y(run[0].rank)}" r="2.5"/>`).join('');
+ g+=h.rows.filter(p=>p.rank===1).map(p=>`<circle class="o" cx="${x(p.w)}" cy="${y(1)}" r="4"/>`).join('');
+ const L1=h.rows[h.rows.length-1];g+=`<circle class="nw" cx="${x(L1.w)}" cy="${y(L1.rank)}" r="5.5"/>`;
+ const m=d=>d.toLocaleDateString('en-US',{month:'short',year:'numeric'});
+ g+=`<text x="${L}" y="${H-7}">${m(wkStart(w0))}</text><text x="${W-Rm}" y="${H-7}" text-anchor="end">This week</text>`;
+ s.innerHTML=g;
+}
+const histRO=new ResizeObserver(es=>es.forEach(e=>drawHist(e.target)));
+function renderChart(){
+ const p=$('#panel'),rows=st.week===LATEST?D[st.tab]:null;
+ const tbl=document.body.classList;
+ ['pr','pk','to','pp'].forEach(k=>tbl.toggle('hide-'+k,!prefs.cols[k]));
+ if(!rows){p.innerHTML=`<div class="empty"><p><b>Week ${st.week} isn't in this prototype.</b></p><p>Only week ${LATEST} is bundled from your screenshots.</p><button class="btn pri" type="button" id="toLatest">Go to week ${LATEST}</button></div>`;
+  $('#toLatest').onclick=()=>go(LATEST);$('#figs').innerHTML='';$('#drops').innerHTML='';return;}
+ const top=rows[0],mxp=top[7],list=rows.filter(match);
+ const climb=rows.filter(r=>typeof r[1]==='number').sort((a,b)=>b[1]-a[1])[0];
+ const back=rows.filter(r=>typeof r[1]!=='number').length;
+ $('#figs').innerHTML=`<div class="fig"><span>Number one</span><b>${esc(top[5])}</b><small>${top[1]===0?'Held #1 · ':''}${ord(top[3])} week at #1</small></div>
+ <div class="fig"><span>Biggest climber</span><b>${climb&&climb[1]>0?esc(climb[5]):'None'}</b><small>${climb&&climb[1]>0?`▲ ${climb[1]} to #${climb[0]}`:''}</small></div>
+ <div class="fig"><span>New and returning</span><b>${back} of ${rows.length}</b><small>${kind()}s back or new</small></div>
+ <div class="fig"><span>Plays in this chart</span><b>${rows.reduce((s,r)=>s+r[7],0)}</b><small>top ${rows.length} ${kind()}s</small></div>`;
+ if(!list.length){p.innerHTML=`<div class="empty"><p><b>No ${kind()}s match.</b></p><button class="btn" type="button" id="clr">Clear filters</button></div>`;
+  $('#clr').onclick=()=>{st.f='all';st.q='';$('#q').value='';render();};}
+ else p.innerHTML=`<table id="chart"><caption>${esc(prefs.user)}'s top ${rows.length} ${kind()}s, week ${st.week}${list.length<rows.length?` (showing ${list.length})`:''}</caption>
+ <thead><tr><th class="n" scope="col">Rank</th><th scope="col" class="mvc">Last week</th><th scope="col">${st.tab==='artists'?'Artist':'Title and artist'}</th>
+ <th scope="col" class="pkc">Peak</th><th scope="col" class="n toc">Weeks</th><th scope="col" class="pl">Plays <span class="pd">(change)</span></th><th scope="col"><span class="sr">Details</span></th></tr></thead>
+ <tbody>${list.map(r=>{const id=st.tab+r[0],o=st.open.has(id);
+ return `<tr class="r${r[0]===1?' hit':''}"><td class="rk n">${r[0]}</td><td class="mvc">${move(r)}</td>
+ <td class="nm"><b>${st.tab==='artists'?ab(r[5]):esc(r[5])}</b>${r[6]?`<span>${ab(r[6])}</span>`:''}<span class="meta">Peak #${r[2]} · ${plural(r[4],'wk')}</span></td>
+ <td class="pkc">${peak(r)}</td><td class="n toc">${r[4]}</td>
+ <td class="pl"><div class="v"><span>${r[7]}</span><span class="pd">${pchg(r)}</span></div><div class="track" aria-hidden="true"><i style="width:${r[7]/mxp*100}%"></i></div></td>
+ <td class="more"><button type="button" aria-expanded="${o}" aria-controls="d-${id}" data-id="${id}" aria-label="${o?'Hide':'Show'} details for ${esc(r[5])}">
+ <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button></td></tr>
+ ${o?`<tr class="det" id="d-${id}"><td colspan="7">${detail(r,st.tab)}</td></tr>`:''}`}).join('')}</tbody></table>`;
+ p.querySelectorAll('.more button').forEach(b=>b.onclick=()=>{const id=b.dataset.id;st.open.has(id)?st.open.delete(id):st.open.add(id);renderChart();p.querySelector(`[data-id="${id}"]`).focus();});
+ p.querySelectorAll('svg.hs').forEach(s=>{drawHist(s);histRO.observe(s);});
+ const dr=DROPS[st.tab];
+ $('#drops').innerHTML=dr?`<details class="drops"><summary>${plural(dr.length,kind())} dropped out this week</summary><div class="scroll">
+ <table><thead><tr><th class="n" scope="col">Last week</th><th scope="col">Artist</th><th scope="col">Peak</th><th class="n" scope="col">Weeks</th><th class="n" scope="col">Plays last week</th></tr></thead>
+ <tbody>${dr.map(d=>`<tr><td class="n">#${d[0]}</td><td>${esc(d[4])}</td><td class="pk">#${d[1]}${d[2]>1?` <small>${d[2]} wks</small>`:''}</td><td class="n">${d[3]}</td><td class="n">${d[5]}</td></tr>`).join('')}</tbody></table></div></details>`:'';
+}
+function renderRecords(){
+ document.querySelectorAll('#recSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===st.rec));
+ if(st.rec==='pts'){const L=D.artists.map(r=>[r,hist(r,'artists')]).sort((a,b)=>b[1].points-a[1].points);
+  $('#recBody').innerHTML=`<div class="scroll"><table><caption>Artists on this week's chart, ranked by all-time chart points.</caption><thead><tr><th class="n" scope="col">Rank</th><th scope="col">Artist</th><th class="n" scope="col">Points</th><th class="n" scope="col">Weeks</th><th scope="col">Peak</th><th class="n" scope="col">Points a week</th></tr></thead><tbody>${L.map(([r,h],i)=>`<tr><td class="rk n">${i+1}</td><td class="nm"><b>${ab(r[5])}</b></td><td class="n"><b>${h.points.toLocaleString('en-US')}</b></td><td class="n">${r[4]}</td><td class="pk">#${r[2]}${r[2]===1&&r[3]>1?` <small>${r[3]} wks</small>`:''}</td><td class="n">${(h.points/r[4]).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>${HOW}`;return;}
+ if(st.rec==='ones'){let rk=0;
+  $('#recBody').innerHTML=`<div class="scroll"><table><caption>Ties share a rank. Showing top ${ONES.length} from your screenshots.</caption><thead><tr><th class="n" scope="col">Rank</th><th class="n" scope="col">Weeks at #1</th><th scope="col">Track</th></tr></thead><tbody>${ONES.map((r,i)=>{
+  if(i===0||r[0]!==ONES[i-1][0])rk=i+1;const tie=ONES.filter(x=>x[0]===r[0]).length>1;
+  return `<tr><td class="rk n">${tie?'<span class="sr">tied </span>=':''}${rk}</td><td class="n"><b>${r[0]}</b></td><td class="nm"><b>${esc(r[1])}</b><span>${ab(r[2])}</span></td></tr>`}).join('')}</tbody></table></div>`;}
+ else $('#recBody').innerHTML=`<p class="hint">An artist holds #1 on the artist, album and track charts in the same week.</p><div class="scroll"><table><thead><tr><th scope="col">Week</th><th scope="col">Artist</th><th scope="col">#1 album</th><th scope="col">#1 track</th><th scope="col"><span class="sr">Open</span></th></tr></thead><tbody>${PAK.map(r=>
+  `<tr><td><b>Week ${r[0]}</b><br><small class="same" style="white-space:nowrap">${range(r[0])}</small></td><td class="nm"><b>${ab(r[2])}</b><span>${ord(r[1])} all-kill</span></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td><a class="btn" href="#artists" data-w="${r[0]}" aria-label="Open week ${r[0]} chart">Open week</a></td></tr>`).join('')}</tbody></table></div>`;
+ document.querySelectorAll('[data-w]').forEach(a=>a.onclick=()=>{st.week=+a.dataset.w;});
+}
+const view=()=>location.hash==='#weekly-live'?'live':location.hash==='#records'?'records':location.hash==='#stats'?'stats':'charts';
+// illustrative listening figures (not in the screenshots)
+const LIS={280:{scrob:[612,731],hours:[34.2,40.5],uniq:[87,95],fresh:[9,6],
+ days:[['Fri',96],['Sat',121],['Sun',74],['Mon',68],['Tue',83],['Wed',92],['Thu',78]],
+ trend:[540,588,503,621,577,650,598,702,664,689,731,612]}};
+const DAYN={Fri:'Friday',Sat:'Saturday',Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday'};
+function chg(c,p){const d=(c-p)/p*100;if(Math.abs(d)<.5)return '<small class="same">same as last week</small>';
+ return `<small class="${d>0?'up':'down'}"><span aria-hidden="true">${d>0?'▲':'▼'}</span> ${Math.abs(d).toFixed(0)}%<span class="sr"> ${d>0?'up':'down'}</span> vs last week (${p})</small>`;}
+const item=(big,name,sub,cls='')=>`<div class="it"><span class="big ${cls}">${big}</span><div><b>${esc(name)}</b><span>${sub}</span></div></div>`;
+function renderStats(){
+ const el=$('#stats'),L=LIS[st.week];
+ if(st.week!==LATEST||!L){el.innerHTML=`<div class="empty"><p><b>Week ${st.week} isn't in this prototype.</b></p><button class="btn pri" type="button" id="toLatest2">Go to week ${LATEST}</button></div>`;$('#toLatest2').onclick=()=>go(LATEST);return;}
+ const A=D.artists,AL=D.albums,T=D.tracks,lbl=r=>r[6]?`${r[5]}, ${r[6]}`:r[5];
+ const pak=A[0][5]===AL[0][6]&&AL[0][6]===T[0][6],pn=(PAK.find(p=>p[0]===st.week)||[])[1];
+ const tot=A.reduce((s,r)=>s+r[7],0),share=Math.round(A[0][7]/tot*100);
+ const all=[...A.map(r=>[...r,'Artist']),...AL.map(r=>[...r,'Album']),...T.map(r=>[...r,'Track'])];
+ const num=all.filter(r=>typeof r[1]==='number');
+ const climb=num.filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const gain=all.filter(r=>typeof r[8]==='number'&&r[8]>0).sort((a,b)=>b[8]-a[8]).slice(0,5);
+ const drop=all.filter(r=>typeof r[8]==='number'&&r[8]<0).sort((a,b)=>a[8]-b[8]).slice(0,5);
+ const back=all.filter(r=>r[1]==='RE'||r[1]==='NEW').sort((a,b)=>a[0]-b[0]);
+ const nRE=back.filter(r=>r[1]==='RE').length,nNEW=back.length-nRE;
+ const race=A.map(r=>[r,hist(r,'artists').rows.filter(x=>x.w>=Y26).reduce((s,x)=>s+pts(x.rank),0)]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ const longr=[...A].sort((a,b)=>b[4]-a[4]).slice(0,6),mxw=longr[0][4];
+ const tr=L.trend,mxT=Math.max(...tr),dmax=Math.max(...L.days.map(d=>d[1])),best=L.days.find(d=>d[1]===dmax);
+ const dT=Math.round((tr[11]-tr[10])/tr[10]*100),wasRecord=tr[10]===mxT;
+ const secs=[['s-num','The numbers'],['s-mov','Movers'],['s-pts','Points race'],['s-back','Debuts & returns'],['s-long','Long runners'],['s-lis','Listening']];
+ el.innerHTML=`<article class="lead" aria-labelledby="leadH"><div><p class="kick">${pak?'Perfect all-kill':'Number one'}</p>
+ <h2 id="leadH">${pak?`${esc(A[0][5])} sweeps all three charts`:`${esc(A[0][5])} is your top artist`}</h2>
+ <p>${pak?`#1 artist, #1 album and #1 track in the same week${pn?`, their ${ord(pn)} all-kill`:''}. `:''}${esc(A[0][5])} took ${share}% of the plays on your artist chart (${A[0][7]} of ${tot}).</p></div>
+ <div class="ones">${[['Artist',A[0]],['Album',AL[0]],['Track',T[0]]].map(([k,r])=>`<div class="one"><span class="big" aria-hidden="true">1</span><span>#1 ${k.toLowerCase()}</span><b>${esc(r[5])}</b></div>`).join('')}</div></article>
+ <nav class="jump" aria-label="Sections on this page">${secs.map(([id,t])=>`<button type="button" data-go="${id}">${t}</button>`).join('')}</nav>
+ <section class="sec" aria-labelledby="s-num"><h2 id="s-num" tabindex="-1">${tr[11]} scrobbles, ${dT<0?'down':'up'} ${Math.abs(dT)}% ${wasRecord?'from your best week in three months':'on last week'}</h2>
+ <p class="dek">Your listening this week compared with last.</p>
+ <div class="stat4"><div><span>Scrobbles</span><b class="big">${L.scrob[0]}</b>${chg(...L.scrob)}</div>
+ <div><span>Hours listened</span><b class="big">${L.hours[0]}</b>${chg(...L.hours)}</div>
+ <div><span>Artists played</span><b class="big">${L.uniq[0]}</b>${chg(...L.uniq)}</div>
+ <div><span>New-to-you artists</span><b class="big">${L.fresh[0]}</b>${chg(...L.fresh)}</div></div></section>
+ <section class="sec" aria-labelledby="s-mov"><h2 id="s-mov" tabindex="-1">${esc(climb[0][5])} makes the biggest jump, up ${climb[0][1]} places</h2>
+ <p class="dek">Across your artist, album and track charts.</p><div class="cols">
+ <div class="col"><h3>Biggest climbers</h3>${climb.map(r=>item(`<span aria-hidden="true">▲</span>${r[1]}`,lbl(r),`${r[9]} · now #${r[0]}, was #${r[0]+r[1]}`,'up')).join('')}</div>
+ <div class="col"><h3>Most plays gained</h3>${gain.map(r=>item('+'+r[8],lbl(r),`${r[9]} · ${r[7]} plays, was ${r[7]-r[8]}`,'up')).join('')}</div>
+ <div class="col"><h3>Most plays lost</h3>${drop.map(r=>item('−'+(-r[8]),lbl(r),`${r[9]} · ${r[7]} plays, was ${r[7]-r[8]}`,'down')).join('')}</div></div></section>
+ <section class="sec" aria-labelledby="s-pts"><h2 id="s-pts" tabindex="-1">${esc(race[0][0][5])} leads your 2026 points race with ${race[0][1].toLocaleString('en-US')} points</h2>
+ <p class="dek">Chart points earned since Jan 2, 2026, by artists on this week's chart.</p>
+ ${race.map(([r,p])=>`<div class="lr"><b>${ab(r[5])}</b><div class="track" aria-hidden="true"><i style="width:${p/race[0][1]*100}%"></i></div><span class="n">${p.toLocaleString('en-US')} pts <span class="up">+${pts(r[0])}</span><span class="sr"> this week</span></span></div>`).join('')}${HOW}</section>
+ <section class="sec" aria-labelledby="s-back"><h2 id="s-back" tabindex="-1">${plural(nRE,'re-entry').replace('entrys','entries')} and ${plural(nNEW,'debut')} this week</h2>
+ <p class="dek">The 10 highest new and returning entries${back.length>10?` (${back.length-10} more on the charts)`:''}.</p><div class="cols">
+ ${[back.slice(0,5),back.slice(5,10)].map(g=>`<div class="col">${g.map(r=>item('#'+r[0],lbl(r),`${r[9]} · ${r[1]==='NEW'?'<span class="tag nw">New</span>':'<span class="tag re">Re-entry</span>'}`)).join('')}</div>`).join('')}</div></section>
+ <section class="sec" aria-labelledby="s-long"><h2 id="s-long" tabindex="-1">${esc(longr[0][5])} has charted ${longr[0][4]} of your ${LATEST} weeks</h2>
+ <p class="dek">Artists on this week's chart with the most weeks on chart.</p>
+ ${longr.map(r=>`<div class="lr"><b>${ab(r[5])}</b><div class="track" aria-hidden="true"><i style="width:${r[4]/mxw*100}%"></i></div><span class="n">${r[4]} wks <span class="same">(${Math.round(r[4]/LATEST*100)}%)</span></span></div>`).join('')}</section>
+ <section class="sec" aria-labelledby="s-lis"><h2 id="s-lis" tabindex="-1">${DAYN[best[0]]} was your biggest listening day</h2>
+ <p class="dek">Scrobbles over the last 12 weeks, and by day this week.</p><div class="cols">
+ <div class="col"><h3>Last 12 weeks</h3><div class="vb" role="img" aria-label="Scrobbles per week, weeks ${LATEST-11} to ${LATEST}: ${tr.join(', ')}">${tr.map((v,i)=>`<div class="${i===11?'cur':''}">${i===11||v===mxT?`<small>${v}</small>`:''}<i style="height:${v/mxT*100}%"></i></div>`).join('')}</div>
+ <div class="xl" aria-hidden="true">${tr.map((_,i)=>`<span>${LATEST-11+i}</span>`).join('')}</div></div>
+ <div class="col"><h3>This week by day</h3><div style="padding-top:12px">${L.days.map(d=>`<div class="hr${d===best?' top':''}"><span>${d[0]}</span><div class="track" aria-hidden="true"><i style="width:${d[1]/dmax*100}%"></i></div><span class="n">${d[1]}</span></div>`).join('')}</div></div></div></section>`;
+ el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const h=$('#'+b.dataset.go);h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});h.focus({preventScroll:true});});
+}
+// Weekly.live: simulated scrobbles for the week in progress (illustrative)
+const CAT=[['Hot & talking','Say Now','hot & talking',13,6],['No pyjamas','Say Now','Say What You See',9,3],['Is It Over','Say Now','Say What You See',6,2],
+['Hysteric','Yves','Cute & Anxiety',14,7],['NAIL (feat. Lolo Zouaï)','Yves','NAIL',10,5],['Toy','Shygirl','SWALLOW!',7,4],['Lucky','Shygirl','Lucky[Hymn]',3,2],
+['Daydream','RoRo','Third world fantasy (M.M.F.F.) Mixtape',9,3],['Lovers Rock','cece natalie','Miss Behaves',5,3],['GALA','XG','DEPENDS',6,2],
+['Ego Trip','CHXRRY','U, ME & MY EGO (Deluxe)',5,3],['Freak It','Kim Petras',"Detour (Rare N' Deluxe)",4,2],['Vogue (Live)','Madonna','CONFESSIONS II',3,1],['Popstar','Tinashe','Popstar',4,2]];
+const LV_START=new Date(2026,10,27),LV_CLOSE=new Date(2026,11,4),LVW=LATEST+1;
+const lv={watch:new Set((()=>{try{return JSON.parse(localStorage.getItem('cfm-watch')||'[]')}catch(e){return []}})()),prev:{},on:true,built:false,tab:'artists',now:new Date(2026,11,3,17,22),timer:null,lead:null,last:null,closed:false,
+ feed:[[0,17,19],[3,17,15],[7,17,11],[3,17,8],[1,17,4],[5,17,0]].map(([i,h,m])=>({i,t:new Date(2026,11,3,h,m)}))};
+const tm=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+function lvLists(){
+ const by={artists:{},albums:{},tracks:{}};
+ CAT.forEach(([t,a,al,n],ci)=>{const add=(k,id,name,sub)=>{const o=by[k][id]||(by[k][id]={name,sub,plays:0,id,cats:[]});o.plays+=n;o.cats.push(ci);};
+  add('artists',a,a,'');add('albums',al+'|'+a,al,a);add('tracks',t+'|'+a,t,a);});
+ const out={};for(const k in by){const L=Object.values(by[k]).sort((x,y)=>y.plays-x.plays||x.name.localeCompare(y.name));
+  L.forEach((o,i)=>{o.rank=i&&o.plays===L[i-1].plays?L[i-1].rank:i+1;});L.forEach(o=>o.tie=L.filter(p=>p.plays===o.plays).length>1);out[k]=L;}
+ return out;}
+function lvMove(k,o){const R=D[k].find(r=>r[5]===o.name&&(k==='artists'||r[6]===o.sub));
+ if(!R)return '<span class="tag nw">Off last week</span>';const d=R[0]-o.rank;
+ if(!d)return '<span class="mv same"><span aria-hidden="true">–</span> Same</span>';
+ return d>0?`<span class="mv up"><span aria-hidden="true">▲</span> ${d}<span class="sr"> up from ${R[0]} last week</span></span>`:`<span class="mv down"><span aria-hidden="true">▼</span> ${-d}<span class="sr"> down from ${R[0]} last week</span></span>`;}
+function lvDraw(tick){
+ const L=lvLists(),list=L[lv.tab],a=L.artists,lead=a[0].tie?null:a[0].name;
+ if(tick&&lead&&lv.lead&&lead!==lv.lead)say(`${lead} takes number 1 on your live artist chart.`);if(lead)lv.lead=lead;
+ const gap=a[0].plays-a[1].plays,left=Math.max(0,LV_CLOSE-lv.now),h=Math.floor(left/36e5),m=Math.floor(left%36e5/6e4);
+ const prog=Math.min(100,(lv.now-LV_START)/(LV_CLOSE-LV_START)*100),day=Math.min(7,Math.floor((lv.now-LV_START)/864e5)+1),tot=CAT.reduce((s,c)=>s+c[3],0);
+ $('#lvTop').innerHTML=`<div><span>Chart closes</span><b class="big">${lv.closed?'Closed':`${h} h ${m} min`}</b><small>${lv.closed?'Week 282 starts now':`Day ${day} of 7 · tonight at midnight`}</small><div class="prog" aria-hidden="true"><i style="width:${prog}%"></i></div></div>
+ <div><span>Race for #1 artist</span><b class="big">${esc(gap?a[0].name:'Tied')}</b><small>${gap?`leads ${esc(a[1].name)} by ${plural(gap,'play')}`:`${esc(a[0].name)} and ${esc(a[1].name)} on ${a[0].plays}`}</small></div>
+ <div><span>Scrobbles this week</span><b class="big">${tot}</b><small>as of ${tm(lv.now)}</small></div>`;
+ document.querySelectorAll('#lvTabs [role=tab]').forEach(t=>{const on=t.dataset.lk===lv.tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;});
+ $('#lvChart').setAttribute('aria-labelledby','lt-'+lv.tab);
+ const fr=Math.max(.05,(lv.now-LV_START)/(LV_CLOSE-LV_START)),pace=o=>Math.round(o.plays/fr);
+ const ae=document.activeElement,keep=ae&&$('#lvChart').contains(ae)?{w:ae.dataset.w,a:ae.dataset.artist}:null;
+ const msgs=[];for(const k in L)L[k].forEach(o=>{const id=k+'|'+o.id,was=lv.prev[id];if(tick&&lv.watch.has(id)&&was&&was!==o.rank)msgs.push(`${o.name} ${o.rank<was?'moves up':'drops'} to number ${o.rank} on your live ${k.slice(0,-1)} chart.`);lv.prev[id]=o.rank;});
+ if(msgs.length)say(msgs.join(' '));
+ const wl=list.filter(o=>lv.watch.has(lv.tab+'|'+o.id));
+ const mx=list[0].plays,kn=({artists:'artist',albums:'album',tracks:'track'})[lv.tab];
+ $('#lvChart').innerHTML=`${wl.length?`<div class="watch" aria-label="Watching"><b>Watching</b>${wl.map(o=>`<span>${esc(o.name)} #${o.rank}, on pace for ${pace(o)}</span>`).join('')}</div>`:''}<table id="lvTable"><caption>Live ${kn} chart, week ${LVW} so far. Ranked by plays; ties share a position.</caption>
+ <thead><tr><th class="n" scope="col">Now</th><th scope="col" class="mvc">vs last week</th><th scope="col">${lv.tab==='artists'?'Artist':'Title and artist'}</th><th scope="col" class="pl">Plays so far</th><th scope="col" class="gpc">To move up</th><th scope="col"><span class="sr">Watch</span></th></tr></thead>
+ <tbody>${list.map((o,i)=>{const up=list.slice(0,i).reverse().find(p=>p.plays>o.plays),bump=tick&&o.cats.includes(lv.last);
+  const g=i===0||!up?(o.tie?`Tied at #${o.rank}`:'Leading'):`${up.plays-o.plays+1} to pass ${esc(up.name)}`;
+  return `<tr class="${bump?'bump':''}"><td class="rk n">${o.tie?'<span class="sr">tied </span>=':''}${o.rank}</td><td class="mvc">${lvMove(lv.tab,o)}</td>
+  <td class="nm"><b>${lv.tab==='artists'?ab(o.name):esc(o.name)}${bump?'<span class="just">+1 just now</span>':''}</b>${o.sub?`<span>${ab(o.sub)}</span>`:''}<span class="gpm">${g}</span></td>
+  <td class="pl"><div class="v"><span>${o.plays}</span></div><div class="track" aria-hidden="true"><i style="width:${o.plays/mx*100}%"></i></div><span class="pace">on pace for ${pace(o)}</span></td><td class="gpc gp">${g}</td><td class="wc"><button type="button" class="star" data-w="${esc(lv.tab+'|'+o.id)}" aria-pressed="${lv.watch.has(lv.tab+'|'+o.id)}" aria-label="Watch ${esc(o.name)}">${lv.watch.has(lv.tab+'|'+o.id)?'★':'☆'}</button></td></tr>`;}).join('')}</tbody></table>`;
+ if(keep){const t=[...$('#lvChart').querySelectorAll(keep.w?'[data-w]':'[data-artist]')].find(x=>keep.w?x.dataset.w===keep.w:x.dataset.artist===keep.a);if(t)t.focus();}
+ $('#lvFeed').innerHTML=lv.feed.map(f=>`<li><b>${esc(CAT[f.i][0])}</b><time>${tm(f.t)}</time><span>${esc(CAT[f.i][1])} · ${esc(CAT[f.i][2])}</span></li>`).join('');
+ $('#lvStat').textContent=lv.closed?'Final':lv.on?`Live · updated ${tm(lv.now)}`:`Paused at ${tm(lv.now)}`;
+ $('#livePage').classList.toggle('paused',!lv.on||lv.closed);
+ const pb=$('#lvPause');pb.hidden=lv.closed;pb.lastChild.textContent=lv.on?' Pause live updates':' Resume live updates';
+}
+function lvTick(){
+ if(lv.now>=LV_CLOSE){lv.closed=true;lvRun();lvDraw(false);say(`Week ${LVW} has closed. Your final chart is ready.`);return;}
+ const tw=CAT.reduce((s,c)=>s+c[4],0);let x=Math.random()*tw,i=0;while((x-=CAT[i][4])>0&&i<CAT.length-1)i++;
+ CAT[i][3]++;lv.last=i;lv.now=new Date(Math.min(+LV_CLOSE,+lv.now+(2+Math.floor(Math.random()*4))*6e4));
+ lv.feed.unshift({i,t:new Date(lv.now)});lv.feed.length=Math.min(lv.feed.length,8);lvDraw(true);}
+function lvRun(){clearInterval(lv.timer);lv.timer=null;if(lv.on&&!lv.closed&&view()==='live')lv.timer=setInterval(lvTick,5000);}
+function renderLive(){
+ if(!lv.built){lv.built=true;
+  $('#livePage').innerHTML=`<div class="head lvhead"><div><h1>Live: week ${LVW}</h1><p class="sub">${range(LVW)} · your chart forming as you scrobble</p></div>
+  <div class="step"><span id="lvStat"></span><button class="btn" id="lvCopy" type="button">Copy as text</button><button class="btn" id="lvPause" type="button"><span class="dot" aria-hidden="true"></span> Pause live updates</button></div></div>
+  <div class="lv-top" id="lvTop"></div>
+  <div class="bar"><div role="tablist" aria-label="Live chart type" id="lvTabs">${['artists','albums','tracks'].map(k=>`<button role="tab" id="lt-${k}" aria-controls="lvChart" data-lk="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div>
+  <div class="lv-grid"><div id="lvChart" role="tabpanel"></div><aside aria-labelledby="fdH"><h2 id="fdH" class="fdh">Just played</h2><ol class="feed" id="lvFeed"></ol></aside></div>
+  <p class="hint" style="margin-top:14px">Simulated: a new scrobble arrives every 5 seconds. Star an entry to watch it; screen readers hear only when the #1 artist changes or a watched entry moves. Pace assumes you keep listening at this week's rate.</p>`;
+  $('#lvCopy').onclick=e=>{const L=lvLists()[lv.tab];copyText(e.currentTarget,'Copy live chart',`${prefs.user}'s live ${lv.tab.slice(0,-1)} chart · week ${LVW} so far (${tm(lv.now)})\n`+L.map(o=>`${o.tie?'=':''}${o.rank}. ${o.name}${o.sub?' – '+o.sub:''} · ${o.plays} plays`).join('\n')+'\nCharts.fm');};
+  $('#lvChart').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const id=b.dataset.w;lv.watch.has(id)?lv.watch.delete(id):lv.watch.add(id);
+   try{localStorage.setItem('cfm-watch',JSON.stringify([...lv.watch]))}catch(err){}say(`${lv.watch.has(id)?'Watching':'Stopped watching'} ${id.split('|')[1]}.`);lvDraw(false);$('#lvChart').querySelector(`[data-w="${CSS.escape(id)}"]`)?.focus();});
+  $('#lvPause').onclick=()=>{lv.on=!lv.on;lvRun();lvDraw(false);say(lv.on?'Live updates resumed.':'Live updates paused.');};
+  const lt=[...document.querySelectorAll('#lvTabs [role=tab]')];
+  lt.forEach((t,i)=>{t.onclick=()=>{lv.tab=t.dataset.lk;lvDraw(false);};
+   t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const n=lt[(i+d+lt.length)%lt.length];n.focus();n.click();};});
+ }
+ lvDraw(false);
+}
+// ---- extras: artist pages, copy as text, live pace + watchlist
+const ab=n=>`<button type="button" class="lnk" data-artist="${esc(n)}">${esc(n)}</button>`;
+const mvTxt=m=>m==='RE'?'RE':m==='NEW'?'NEW':m===0?'=':(m>0?'+':'')+m;
+function showText(title,text){$('#profBody').innerHTML=`<h2 id="profT">${esc(title)}</h2><p class="hint">Couldn't copy automatically. Select the text and copy it.</p><textarea id="cpTxt" readonly rows="12">${esc(text)}</textarea>`;
+ if(!$('#prof').open)$('#prof').showModal();$('#cpTxt').select();}
+function copyText(btn,title,text){
+ const done=()=>{const o=btn.textContent;btn.textContent='Copied';say('Chart copied as text.');setTimeout(()=>btn.textContent=o,2000);};
+ try{navigator.clipboard.writeText(text).then(done,()=>showText(title,text));}catch(e){showText(title,text);}}
+function chartText(){const rows=D[st.tab];
+ return `${prefs.user}'s top ${rows.length} ${kind()}s · week ${st.week} (${range(st.week)})\n`+rows.map(r=>`${r[0]}. ${r[5]}${r[6]?' – '+r[6]:''} (${mvTxt(r[1])}) · ${r[7]} plays`).join('\n')+'\nCharts.fm';}
+function openProfile(name){
+ const A=D.artists.find(r=>r[5]===name),als=D.albums.filter(r=>r[6]===name),trs=D.tracks.filter(r=>r[6]===name);
+ const ones=ONES.filter(r=>r[2]===name),pak=PAK.filter(r=>r[2]===name),h=A?hist(A,'artists'):null;
+ const live=lvLists().artists.find(o=>o.name===name);
+ const ent=(r,k)=>`<li><span class="rk">#${r[0]}</span><div><b>${esc(r[5])}</b><span>${k} · ${mvTxt(r[1])==='='?'same as last week':mvTxt(r[1])==='RE'?'re-entry':mvTxt(r[1])==='NEW'?'debut':(r[1]>0?'up ':'down ')+Math.abs(r[1])} · ${r[7]} plays</span></div></li>`;
+ $('#profBody').innerHTML=`<h2 id="profT">${esc(name)}</h2><p class="sub" style="font-size:15px;margin:0 0 14px">On ${esc(prefs.user)}'s charts</p>
+ ${A?`<div class="dg"><div><span>This week</span><b>#${A[0]}</b><small>${esc(mvTxt(A[1]))}</small></div><div><span>Peak</span><b>#${A[2]}</b><small>${A[2]===1?plural(A[3],'week')+' at #1':''}</small></div>
+ <div><span>Weeks on chart</span><b>${A[4]}</b><small>of ${LATEST}</small></div><div><span>Chart points</span><b>${h.points.toLocaleString('en-US')}</b><small>all time</small></div>
+ ${live?`<div><span>Live this week</span><b>#${live.rank}</b><small>${live.plays} plays so far</small></div>`:''}</div>
+ <h3>Chart history</h3><div class="hfig"><svg class="hs" data-key="${esc(h.key)}" role="img" aria-label="${esc(name)} artist chart history"></svg></div>`:`<p>Not on this week's artist chart.</p>`}
+ ${als.length||trs.length?`<h3>On this week's charts</h3><ul class="pl-list">${als.map(r=>ent(r,'Album')).join('')}${trs.map(r=>ent(r,'Track')).join('')}</ul>`:''}
+ ${ones.length||pak.length?`<h3>Records</h3><ul class="pl-list">${ones.map(r=>`<li><span class="rk">${r[0]}×</span><div><b>${esc(r[1])}</b><span>Weeks at #1, track</span></div></li>`).join('')}${pak.map(r=>`<li><span class="rk">PAK</span><div><b>Week ${r[0]}</b><span>Perfect all-kill: ${esc(r[3])} / ${esc(r[4])}</span></div></li>`).join('')}</ul>`:''}`;
+ if(!$('#prof').open)$('#prof').showModal();
+ const s=$('#profBody svg.hs');if(s){drawHist(s);histRO.observe(s);}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-artist]');if(b){e.preventDefault();openProfile(b.dataset.artist);}});
+$('#profClose').onclick=()=>$('#prof').close();
+$('#copyChart').onclick=e=>copyText(e.currentTarget,'Copy chart',chartText());
+function render(){
+ const v=view();
+ $('#charts').hidden=v!=='charts';$('#records').hidden=v!=='records';$('#stats').hidden=v!=='stats';$('#livePage').hidden=v!=='live';$('#wkHead').hidden=v==='records'||v==='live';
+ [['#navCharts','charts'],['#navStats','stats'],['#navLive','live'],['#navRecords','records']].forEach(([id,k])=>{if(k===v)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');});
+ lvRun();
+ if(v==='records')return renderRecords();
+ if(v==='live')return renderLive();
+ $('#title').textContent=v==='stats'?`Week ${st.week} in numbers`:`${prefs.user}'s week ${st.week}`;$('#range').textContent=range(st.week)+(st.week===LATEST?' · latest week':'');
+ $('#weekSel').value=st.week;
+ $('#first').disabled=$('#prev').disabled=st.week<=1;$('#next').disabled=$('#last').disabled=st.week>=LATEST;
+ document.querySelectorAll('[role=tab]').forEach(t=>{const on=t.dataset.k===st.tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;});
+ $('#panel').setAttribute('aria-labelledby','t-'+st.tab);
+ $('#first').disabled=$('#prev').disabled=st.week<=1;$('#next').disabled=$('#last').disabled=st.week>=LATEST;
+ if(v==='stats')return renderStats();
+ document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===st.f));
+ renderChart();
+}
+function go(n){n=Math.max(1,Math.min(LATEST,n));if(n===st.week)return;st.week=n;st.open.clear();render();say(`Week ${n}, ${range(n)}`);}
+$('#first').onclick=()=>go(1);$('#prev').onclick=()=>go(st.week-1);$('#next').onclick=()=>go(st.week+1);$('#last').onclick=()=>go(LATEST);
+$('#weekSel').onchange=e=>go(+e.target.value);
+const tabs=[...document.querySelectorAll('[role=tab]')];
+tabs.forEach((t,i)=>{t.onclick=()=>{st.tab=t.dataset.k;st.open.clear();history.replaceState(null,'','#'+st.tab);render();};
+ t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();n.click();};});
+document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{st.f=b.dataset.f;render();say(`${$('#chart caption')?.textContent||'No matches'}`);});
+document.querySelectorAll('#recSeg button').forEach(b=>b.onclick=()=>{st.rec=b.dataset.r;renderRecords();});
+$('#q').oninput=e=>{st.q=e.target.value;renderChart();};
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,select,textarea,[role=tab],dialog')||e.altKey||e.metaKey||e.ctrlKey||view()==='records'||view()==='live')return;
+ if(e.key==='ArrowLeft')go(st.week-1);if(e.key==='ArrowRight')go(st.week+1);});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(D[h])st.tab=h;render();});
+// settings
+const dlg=$('#dlg'),acct=()=>[$('#s-user').value.trim(),$('#s-day').value,$('#s-start').value,$('#s-size').value];
+function fill(){['pr','pk','to','pp'].forEach(k=>$('#c-'+k).checked=!!prefs.cols[k]);
+ document.querySelector(`[name=mode][value=${prefs.mode}]`).checked=true;
+ $('#s-user').value=prefs.user;$('#s-day').value=prefs.day;$('#s-start').value=prefs.start;$('#s-size').value=prefs.size;
+ $('#confirm').hidden=true;$('#save').textContent='Save';$('#save').className='btn pri';}
+$('#openSettings').onclick=()=>{fill();dlg.showModal();};
+$('#cancel').onclick=()=>dlg.close();
+$('#setForm').onsubmit=e=>{e.preventDefault();
+ const a=acct(),changed=a.join()!==[prefs.user,prefs.day,prefs.start,prefs.size].join();
+ if(changed&&$('#confirm').hidden){$('#confirm').hidden=false;$('#save').textContent='Rebuild charts';$('#save').className='btn warn';return;}
+ ['pr','pk','to','pp'].forEach(k=>prefs.cols[k]=$('#c-'+k).checked?1:0);
+ prefs.mode=document.querySelector('[name=mode]:checked').value;
+ if(changed){[prefs.user,prefs.day,prefs.start,prefs.size]=a;}
+ try{localStorage.setItem('cfm-prefs',JSON.stringify(prefs))}catch(err){}
+ dlg.close();render();say(changed?'Settings saved. Rebuilding charts (simulated in this prototype).':'Display settings saved.');};
+const h0=location.hash.slice(1);if(D[h0])st.tab=h0;
+render();
+}
+</script>
+</body>
+</html>
