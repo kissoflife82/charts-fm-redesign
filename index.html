@@ -242,6 +242,8 @@ tr.det h4{margin:16px 0 6px;font-size:15px}
 .sync{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:10px;border-bottom:1px solid var(--line);font-size:15px}
 .sync .prog{flex:1 1 160px;max-width:320px;margin:0}
 .sync .btn{min-height:40px}
+.steps{margin:0 0 20px;padding-left:1.4em;max-width:62ch;font-size:17px}
+.steps li{margin:0 0 10px}
 .hide-pr .mvc,.hide-pk .pkc,.hide-to .toc,.hide-pp .pd{display:none!important}
 @media(prefers-reduced-motion:reduce){.more svg{transition:none}}
 </style>
@@ -267,8 +269,8 @@ tr.det h4{margin:16px 0 6px;font-size:15px}
 <main id="main" class="wrap" tabindex="-1">
   <div class="head" id="wkHead">
    <div>
-    <h1 id="title">limonarto's week 280</h1>
-    <p class="sub" id="range">Nov 20 – 26, 2026</p>
+    <h1 id="title">Weekly chart</h1>
+    <p class="sub" id="range"></p>
    </div>
    <div class="step" role="group" aria-label="Choose week">
     <button class="btn" id="first" type="button" aria-label="First week">« First</button>
@@ -279,6 +281,16 @@ tr.det h4{margin:16px 0 6px;font-size:15px}
     <button class="btn" id="last" type="button" aria-label="Latest week">Latest »</button>
    </div>
   </div>
+ <section id="connect" hidden>
+  <div class="head"><div><h1>Your charts, from Last.fm</h1><p class="sub">Weekly artist, album and track charts built from your own scrobbles.</p></div></div>
+  <ol class="steps">
+   <li>Create a free API key at <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api/account/create</a>. Any app name works; leave the callback URL blank.</li>
+   <li>Select <b>Connect Last.fm</b> and enter your username and the key.</li>
+   <li>Wait while your weeks load. The first time takes about a second per week; after that only new weeks are fetched.</li>
+  </ol>
+  <button class="btn pri" type="button" id="cnBtn">Connect Last.fm</button>
+  <p class="hint" style="margin-top:14px">Every chart, stat and record is calculated from your Last.fm history. Your key stays in this browser and is only sent to Last.fm.</p>
+ </section>
  <section id="charts">
   <div class="figs" id="figs" aria-label="This week at a glance"></div>
   <div class="bar">
@@ -305,7 +317,7 @@ tr.det h4{margin:16px 0 6px;font-size:15px}
  <section id="livePage" hidden></section>
 
  <section id="records" hidden>
-  <div class="head"><div><h1>Records</h1><p class="sub">limonarto's all-time chart history</p></div></div>
+  <div class="head"><div><h1>Records</h1><p class="sub" id="recSub">All-time chart history</p></div></div>
   <div class="seg chips" role="group" aria-label="Record" id="recSeg">
    <button type="button" data-r="ones" aria-pressed="true">Most weeks at #1: tracks</button>
    <button type="button" data-r="pak" aria-pressed="false">Perfect all-kills</button>
@@ -313,7 +325,7 @@ tr.det h4{margin:16px 0 6px;font-size:15px}
   </div>
   <div id="recBody"></div>
  </section>
- <p class="note" id="note">Sample data copied from your screenshots (week 280 artists and albums, drop-outs, records). The tracks chart, the scrobble and listening figures, and chart histories before this week are illustrative: histories are generated to fit each entry's real peak, weeks on chart and position, except Say Now's first four runs, which come from your screenshot. Weekly.live is a simulation. Other weeks aren't included in this prototype.</p>
+ <p class="note" id="note"></p>
 </main>
 <div id="live" class="sr" aria-live="polite"></div>
 <dialog id="prof" aria-labelledby="profT"><div class="pf"><button class="btn" type="button" id="profClose" aria-label="Close">✕</button><div id="profBody"></div></div></dialog>
@@ -334,10 +346,10 @@ tr.det h4{margin:16px 0 6px;font-size:15px}
   </fieldset>
   <fieldset><legend>Account and chart rules</legend>
    <div class="fld">
-    <label>Last.fm user<input id="s-user" value="limonarto" autocomplete="off"></label>
+    <label>Last.fm user<input id="s-user" value="" autocomplete="off" required></label>
     <label>Last.fm API key<input id="s-key" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers"></label>
     <label>Weeks start on<select id="s-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option selected>Friday</option><option>Saturday</option><option>Sunday</option></select></label>
-    <label>Charts start from<input id="s-start" type="date" value="2021-07-21"></label>
+    <label>Charts start from<input id="s-start" type="date" value="" aria-describedby="startHint"></label><p class="hint" id="startHint">Leave blank to start from the day you joined Last.fm.</p>
     <label>Chart length<select id="s-size"><option>20</option><option>30</option><option selected>40</option><option>50</option><option>100</option></select></label>
    </div>
    <p class="hint" style="margin-top:8px">20 to 40 positions builds fastest. Need an API key? <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">Create one free on Last.fm</a>. It stays in this browser and is only sent to Last.fm.</p>
@@ -354,42 +366,18 @@ tr.det h4{margin:16px 0 6px;font-size:15px}
 
 <script>
 {
-let LATEST=280,REAL=false,WEEK0=new Date(2021,6,16);
+let LATEST=0,REAL=false,WEEK0=new Date(2021,6,16);
 // [rank, move, peak, timesAtPeak, weeks, title, artist, plays, playChange]
-const D={artists:[
-[1,0,1,6,37,'Say Now','',49,-18],[2,1,1,9,131,'Yves','',25,13],[3,'RE',3,1,22,'Shygirl','',17,'RE'],
-[4,-2,2,1,11,'RoRo','',16,-27],[5,'RE',5,1,2,'cece natalie','',12,'RE'],[6,0,1,6,104,'XG','',8,-1],
-[7,18,2,1,10,'CHXRRY','',7,4],[8,2,1,2,60,'Kim Petras','',7,1],[9,'RE',2,1,20,'CL','',6,'RE'],
-[10,-1,1,8,39,'Madonna','',6,-1],[11,'RE',1,5,166,'aespa','',4,'RE'],[12,3,1,15,151,'Charli xcx','',4,0],
-[13,'RE',3,1,39,'Jace Cameron','',4,'RE'],[14,'RE',1,8,92,'Loona','',4,'RE'],[15,'RE',2,1,5,'NAYEON','',4,'RE'],
-[16,'RE',1,5,59,'Red Velvet','',4,'RE'],[17,'RE',3,1,9,'SMERZ','',4,'RE'],[18,'RE',1,3,86,'Tinashe','',4,'RE']],
-albums:[
-[1,0,1,4,15,'Say What You See','Say Now',37,-15],[2,0,2,1,4,'Third world fantasy (M.M.F.F.) Mixtape','RoRo',16,-22],
-[3,'RE',3,1,2,'SWALLOW!','Shygirl',13,'RE'],[4,'RE',4,1,3,'Miss Behaves','cece natalie',12,'RE'],
-[5,4,1,2,10,'Cute & Anxiety','Yves',12,6],[6,19,1,2,51,'NAIL','Yves',11,8],[7,8,7,1,4,'hot & talking','Say Now',10,6],
-[8,-2,1,4,61,"Detour (Rare N' Deluxe)",'Kim Petras',7,1],[9,'RE',9,1,2,'U, ME & MY EGO (Deluxe)','CHXRRY',5,'RE'],
-[10,10,1,6,18,'CONFESSIONS II','Madonna',5,2],[11,-6,5,1,6,'DEPENDS','XG',5,-2],[12,'RE',12,1,2,'ICONIC','CL',4,'RE'],
-[13,'RE',13,1,2,'NA-sty','NAYEON',4,'RE'],[14,'RE',7,1,4,'Lucky[Hymn]','Shygirl',4,'RE'],[15,'RE',1,2,28,'Popstar','Tinashe',4,'RE']],
-tracks:[
-[1,2,1,2,6,'Hot & talking','Say Now',14,5],[2,-1,1,3,9,'No pyjamas','Say Now',11,-6],[3,'NEW',3,1,1,'Hysteric','Yves',9,'NEW'],
-[4,6,4,1,8,'NAIL (feat. Lolo Zouaï)','Yves',8,3],[5,'RE',5,1,3,'Toy','Shygirl',7,'RE'],[6,-3,2,1,7,'Daydream','RoRo',6,-4],
-[7,'NEW',7,1,1,'Lovers Rock','cece natalie',6,'NEW'],[8,1,8,1,4,'GALA','XG',5,0],[9,-4,1,2,12,'HYPNOTIZE','XG',5,-3],
-[10,'RE',10,1,2,'Ego Trip','CHXRRY',4,'RE'],[11,0,9,1,5,'Freak It','Kim Petras',4,0],[12,'NEW',12,1,1,'Vogue (Live)','Madonna',4,'NEW']]};
-const DROPS={artists:[[5,1,26,104,'underscores',9],[8,2,1,27,'Porter Robinson',8],[12,2,1,50,'AOA',5],[14,4,1,17,'Rebecca Black',5],
-[16,1,2,60,'Coco & Clair Clair',4],[17,12,1,4,'isid or',4],[19,2,1,12,'Tommy Fleece',4],[20,1,3,101,'TWICE',4],[22,5,1,17,'AtHeart',3],
-[23,1,4,63,'Babymorocco',3],[24,24,1,3,'Capsule',3],[26,14,1,4,'Destin Conrad',3],[27,9,1,9,'Dexter in the Newsagent',3],
-[28,2,1,22,'f(x)',3],[30,3,1,25,'Hux',3],[31,18,1,5,'LilM',3],[32,2,1,5,'NCT DREAM',3],[33,2,1,9,'The Deep',3]]};
-const ONES=[[8,'NAIL (feat. Lolo Zouaï)','Yves'],[6,'HYPNOTIZE','XG'],[6,'Love Options','BESTie'],[4,'BLACKHOLE','IVE'],[4,'Music','underscores'],
-[4,'Lemonade','aespa'],[4,'GO!','iKeda'],[4,'Party','Troye Sivan'],[4,'KISS N TELL','aespa'],[3,'Love Me Like This','NMIXX'],[3,'Viola','Yves'],
-[2,'r u ok?','ifeye'],[2,'Freak It','Kim Petras'],[2,"Can't Keep A Beat",'Say Now'],[2,"I'm your first",'flowerovlove'],[2,'GALA','XG'],[2,'ATTITUDE','IVE']];
-const PAK=[[280,4,'Say Now','Say What You See','Hot & talking'],[279,3,'Say Now','Say What You See','No pyjamas'],[276,4,'Yves','Cute & Anxiety','Hysteric'],
-[275,4,'IVE','Looks Can Kill','Looks Can Kill'],[274,2,'Troye Sivan',"She's the Best",'Canada Dry'],[269,2,'BESTie','Love Options','Love Options']];
-
+const D={artists:[],albums:[],tracks:[]};
+const DROPS={artists:[]};
+const ONES=[];
+const PAK=[];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
-let prefs={cols:{pr:1,pk:1,to:1,pp:1},mode:'diff',user:'limonarto',day:'Friday',start:'2021-07-21',size:'40'};
+
+let prefs={cols:{pr:1,pk:1,to:1,pp:1},mode:'diff',user:'',day:'Friday',start:'',size:'40'};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('cfm-prefs')||'{}'))}catch(e){}
 const st={week:LATEST,tab:'artists',f:'all',q:'',open:new Set(),rec:'ones'};
 const say=t=>{$('#live').textContent='';setTimeout(()=>$('#live').textContent=t,30)};
@@ -429,39 +417,8 @@ let CHLEN=40,Y26=234;const BONUS=10;
 const pts=k=>Math.max(0,CHLEN+1-k)+(k===1?BONUS:0);
 const wkStart=w=>{const d=new Date(WEEK0);d.setDate(d.getDate()+(w-1)*7);return d;};
 const fmtD=(d,y)=>d.toLocaleDateString('en-US',y?{month:'short',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'});
-// Say Now's first four runs are from the screenshot; the rest of every history is generated to fit the real peak, weeks and position
-const FIX={'artists|Say Now':{runs:[[217,[1,5,18]],[234,[11]],[243,[5]],[246,[9]],[248,15],[265,16]],plays:770}};
 const HC={};
-function rng(str){let s=7;for(const c of str)s=(s*31+c.charCodeAt(0))%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647;}
-function hist(r,tab){
- if(REAL)return lfHist(r,tab);
- const key=tab+'|'+r[5]+'|'+r[6];if(HC[key])return HC[key];
- const R=rng(key),c=r[0],mv=r[1],p=r[2],W=r[4],fx={},f=FIX[tab+'|'+r[5]];let weeks=[];
- if(f)f.runs.forEach(([s,v])=>{const n=Array.isArray(v)?v.length:v;for(let i=0;i<n;i++){weeks.push(s+i);if(Array.isArray(v))fx[s+i]=v[i];}});
- else{
-  let L0=mv==='NEW'||W<2?W:mv==='RE'?1:Math.min(W,Math.max(2,Math.round(W*(.15+R()*.4))));
-  let rest=W-L0,k=rest?Math.min(rest,Math.max(1,1+Math.floor(R()*Math.min(6,W/3)))):0;
-  const ws=Array.from({length:k},()=>.3+R()),sw=ws.reduce((a,b)=>a+b,0);
-  const parts=ws.map(x=>Math.max(1,Math.floor(x/sw*rest)));let d=rest-parts.reduce((a,b)=>a+b,0);
-  while(d<0){const i=parts.indexOf(Math.max(...parts));parts[i]--;d++;}if(k)parts[0]+=d;
-  const gmax=Math.max(1,Math.floor(Math.min(10,(LATEST-W)/Math.max(1,k))));
-  let end=LATEST;for(let i=0;i<L0;i++)weeks.push(end-i);end-=L0;
-  for(let j=k-1;j>=0;j--){end-=1+Math.floor(R()*gmax);for(let i=0;i<parts[j];i++)weeks.push(end-i);end-=parts[j];}
-  weeks.sort((a,b)=>a-b);
- }
- fx[LATEST]=c;if(typeof mv==='number')fx[LATEST-1]=c+mv;
- const lo=Math.min(CHLEN,p+1);let v=lo+Math.floor(R()*(CHLEN-lo)*.4),prevW=-9;
- const rows=weeks.map(w=>{if(w!==prevW+1)v=lo+Math.floor(R()*(CHLEN-lo)*.45);else v=Math.max(lo,Math.min(CHLEN,v+Math.round((R()-.5)*7+(lo+(CHLEN-lo)*.3-v)*.15)));prevW=w;return {w,rank:fx[w]??v,fixed:w in fx};});
- const have=rows.filter(x=>x.rank===p).length;let need=Math.max(0,(p===1?r[3]:1)-have);
- const free=rows.filter(x=>!x.fixed);
- if(need&&free.length){let i=Math.floor(R()*Math.max(1,free.length-need));while(need--&&free[i])free[i++].rank=p;}
- const prev=typeof r[8]==='number'?r[7]-r[8]:null;
- rows.forEach(x=>x.plays=x.w===LATEST?r[7]:x.w===LATEST-1&&prev!==null?prev:Math.max(2,Math.round(r[7]*Math.pow(c/x.rank,.6)*(.8+R()*.4))));
- if(f&&f.plays){const o=rows.filter(x=>x.w<LATEST-1),tg=f.plays-rows.filter(x=>x.w>=LATEST-1).reduce((s,x)=>s+x.plays,0),sm=o.reduce((s,x)=>s+x.plays,0);
-  o.forEach(x=>x.plays=Math.max(1,Math.round(x.plays*tg/sm)));o[o.length-1].plays+=tg-o.reduce((s,x)=>s+x.plays,0);}
- const runs=[];rows.forEach((x,i)=>{if(!i||x.w!==rows[i-1].w+1)runs.push([]);runs[runs.length-1].push(x);});
- return HC[key]={key,rows,runs,points:rows.reduce((s,x)=>s+pts(x.rank),0),plays:rows.reduce((s,x)=>s+x.plays,0)};
-}
+function hist(r,tab){return lfHist(r,tab);}
 const HOW=()=>`<details class="how"><summary>How chart points work</summary><p>Every week on your chart earns points by position: ${CHLEN+1} minus the position, so #2 earns ${CHLEN-1} and #${CHLEN} earns 1. A week at #1 earns ${CHLEN} plus a 10-point bonus, ${CHLEN+10} in all. Points add up over every week, so long runs and high peaks both count, the same idea year-end charts use.</p></details>`;
 function detail(r,tab){
  const h=hist(r,tab),R0=h.rows,lw=R0.find(x=>x.w===st.week-1),deb=R0[0],nm=esc(r[5]);
@@ -502,7 +459,7 @@ function renderChart(){
  if(rows&&!rows.length){p.innerHTML=`<div class="empty"><p><b>No ${kind()} plays in week ${st.week}.</b></p></div>`;$('#figs').innerHTML='';$('#drops').innerHTML='';return;}
  const tbl=document.body.classList;
  ['pr','pk','to','pp'].forEach(k=>tbl.toggle('hide-'+k,!prefs.cols[k]));
- if(!rows){p.innerHTML=`<div class="empty"><p><b>Week ${st.week} isn't in this prototype.</b></p><p>Only week ${LATEST} is bundled from your screenshots.</p><button class="btn pri" type="button" id="toLatest">Go to week ${LATEST}</button></div>`;
+ if(!rows){p.innerHTML=`<div class="empty"><p><b>Week ${st.week} hasn't loaded.</b></p><button class="btn pri" type="button" id="toLatest">Go to week ${LATEST}</button></div>`;
   $('#toLatest').onclick=()=>go(LATEST);$('#figs').innerHTML='';$('#drops').innerHTML='';return;}
  const top=rows[0],mxp=top[7],list=rows.filter(match);
  const climb=rows.filter(r=>typeof r[1]==='number').sort((a,b)=>b[1]-a[1])[0];
@@ -536,7 +493,7 @@ function renderRecords(){
  if(st.rec==='pts'){const L=D.artists.map(r=>[r,hist(r,'artists')]).sort((a,b)=>b[1].points-a[1].points);
   $('#recBody').innerHTML=`<div class="scroll"><table><caption>Artists on this week's chart, ranked by all-time chart points.</caption><thead><tr><th class="n" scope="col">Rank</th><th scope="col">Artist</th><th class="n" scope="col">Points</th><th class="n" scope="col">Weeks</th><th scope="col">Peak</th><th class="n" scope="col">Points a week</th></tr></thead><tbody>${L.map(([r,h],i)=>`<tr><td class="rk n">${i+1}</td><td class="nm"><b>${ab(r[5])}</b></td><td class="n"><b>${h.points.toLocaleString('en-US')}</b></td><td class="n">${r[4]}</td><td class="pk">#${r[2]}${r[2]===1&&r[3]>1?` <small>${r[3]} wks</small>`:''}</td><td class="n">${(h.points/r[4]).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>${HOW()}`;return;}
  if(st.rec==='ones'){let rk=0;
-  $('#recBody').innerHTML=`<div class="scroll"><table><caption>Ties share a rank.${REAL?'':` Showing top ${ONES.length} from your screenshots.`}</caption><thead><tr><th class="n" scope="col">Rank</th><th class="n" scope="col">Weeks at #1</th><th scope="col">Track</th></tr></thead><tbody>${ONES.map((r,i)=>{
+  $('#recBody').innerHTML=`<div class="scroll"><table><caption>Ties share a rank.</caption><thead><tr><th class="n" scope="col">Rank</th><th class="n" scope="col">Weeks at #1</th><th scope="col">Track</th></tr></thead><tbody>${ONES.map((r,i)=>{
   if(i===0||r[0]!==ONES[i-1][0])rk=i+1;const tie=ONES.filter(x=>x[0]===r[0]).length>1;
   return `<tr><td class="rk n">${tie?'<span class="sr">tied </span>=':''}${rk}</td><td class="n"><b>${r[0]}</b></td><td class="nm"><b>${esc(r[1])}</b><span>${ab(r[2])}</span></td></tr>`}).join('')}</tbody></table></div>`;}
  else $('#recBody').innerHTML=`<p class="hint">An artist holds #1 on the artist, album and track charts in the same week.</p><div class="scroll"><table><thead><tr><th scope="col">Week</th><th scope="col">Artist</th><th scope="col">#1 album</th><th scope="col">#1 track</th><th scope="col"><span class="sr">Open</span></th></tr></thead><tbody>${PAK.map(r=>
@@ -544,10 +501,7 @@ function renderRecords(){
  document.querySelectorAll('[data-w]').forEach(a=>a.onclick=()=>{st.week=+a.dataset.w;});
 }
 const view=()=>location.hash==='#weekly-live'?'live':location.hash==='#records'?'records':location.hash==='#stats'?'stats':'charts';
-// illustrative listening figures (not in the screenshots)
-const LIS={280:{scrob:[612,731],hours:[34.2,40.5],uniq:[87,95],fresh:[9,6],
- days:[['Fri',96],['Sat',121],['Sun',74],['Mon',68],['Tue',83],['Wed',92],['Thu',78]],
- trend:[540,588,503,621,577,650,598,702,664,689,731,612]}};
+const LIS={};
 const DAYN={Fri:'Friday',Sat:'Saturday',Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday'};
 function chg(c,p){if(!p)return '<small class="same">nothing last week</small>';const d=(c-p)/p*100;if(Math.abs(d)<.5)return '<small class="same">same as last week</small>';
  return `<small class="${d>0?'up':'down'}"><span aria-hidden="true">${d>0?'▲':'▼'}</span> ${Math.abs(d).toFixed(0)}%<span class="sr"> ${d>0?'up':'down'}</span> vs last week (${p})</small>`;}
@@ -603,14 +557,11 @@ function renderStats(){
  <div class="col"><h3>This week by day</h3><div style="padding-top:12px">${L.days.map(d=>`<div class="hr${d===best?' top':''}"><span>${d[0]}</span><div class="track" aria-hidden="true"><i style="width:${d[1]/dmax*100}%"></i></div><span class="n">${d[1]}</span></div>`).join('')}</div></div></div></section>`;
  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const h=$('#'+b.dataset.go);h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});h.focus({preventScroll:true});});
 }
-// Weekly.live: simulated scrobbles for the week in progress (illustrative)
-const CAT=[['Hot & talking','Say Now','hot & talking',13,6],['No pyjamas','Say Now','Say What You See',9,3],['Is It Over','Say Now','Say What You See',6,2],
-['Hysteric','Yves','Cute & Anxiety',14,7],['NAIL (feat. Lolo Zouaï)','Yves','NAIL',10,5],['Toy','Shygirl','SWALLOW!',7,4],['Lucky','Shygirl','Lucky[Hymn]',3,2],
-['Daydream','RoRo','Third world fantasy (M.M.F.F.) Mixtape',9,3],['Lovers Rock','cece natalie','Miss Behaves',5,3],['GALA','XG','DEPENDS',6,2],
-['Ego Trip','CHXRRY','U, ME & MY EGO (Deluxe)',5,3],['Freak It','Kim Petras',"Detour (Rare N' Deluxe)",4,2],['Vogue (Live)','Madonna','CONFESSIONS II',3,1],['Popstar','Tinashe','Popstar',4,2]];
-let LV_START=new Date(2026,10,27),LV_CLOSE=new Date(2026,11,4),LVW=LATEST+1;
-const lv={watch:new Set((()=>{try{return JSON.parse(localStorage.getItem('cfm-watch')||'[]')}catch(e){return []}})()),prev:{},on:true,built:false,tab:'artists',now:new Date(2026,11,3,17,22),timer:null,lead:null,last:null,closed:false,
- feed:[[0,17,19],[3,17,15],[7,17,11],[3,17,8],[1,17,4],[5,17,0]].map(([i,h,m])=>({i,t:new Date(2026,11,3,h,m)}))};
+// Weekly.live: this week's scrobbles from Last.fm
+const CAT=[];
+let LV_START=new Date(),LV_CLOSE=new Date(),LVW=1;
+const lv={watch:new Set((()=>{try{return JSON.parse(localStorage.getItem('cfm-watch')||'[]')}catch(e){return []}})()),prev:{},on:true,built:false,tab:'artists',now:new Date(),timer:null,lead:null,last:null,closed:false,
+ feed:[]};
 const tm=d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 function lvLists(){
  const by={artists:{},albums:{},tracks:{}};
@@ -654,12 +605,7 @@ function lvDraw(tick){
  $('#livePage').classList.toggle('paused',!lv.on||lv.closed);
  const pb=$('#lvPause');pb.hidden=lv.closed;pb.lastChild.textContent=lv.on?' Pause live updates':' Resume live updates';
 }
-function lvTick(){
- if(lv.now>=LV_CLOSE){lv.closed=true;lvRun();lvDraw(false);say(`Week ${LVW} has closed. Your final chart is ready.`);return;}
- const tw=CAT.reduce((s,c)=>s+c[4],0);let x=Math.random()*tw,i=0;while((x-=CAT[i][4])>0&&i<CAT.length-1)i++;
- CAT[i][3]++;lv.last=i;lv.now=new Date(Math.min(+LV_CLOSE,+lv.now+(2+Math.floor(Math.random()*4))*6e4));
- lv.feed.unshift({i,t:new Date(lv.now)});lv.feed.length=Math.min(lv.feed.length,8);lvDraw(true);}
-function lvRun(){clearInterval(lv.timer);lv.timer=null;if(lv.on&&!lv.closed&&view()==='live')lv.timer=setInterval(REAL?lvPoll:lvTick,REAL?60000:5000);}
+function lvRun(){clearInterval(lv.timer);lv.timer=null;if(REAL&&lv.on&&!lv.closed&&view()==='live')lv.timer=setInterval(lvPoll,60000);}
 function renderLive(){
  if(!lv.built){lv.built=true;
   $('#livePage').innerHTML=`<div class="head lvhead"><div><h1>Live: week ${LVW}</h1><p class="sub">${range(LVW)} · your chart forming as you scrobble</p></div>
@@ -667,7 +613,7 @@ function renderLive(){
   <div class="lv-top" id="lvTop"></div>
   <div class="bar"><div role="tablist" aria-label="Live chart type" id="lvTabs">${['artists','albums','tracks'].map(k=>`<button role="tab" id="lt-${k}" aria-controls="lvChart" data-lk="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div>
   <div class="lv-grid"><div id="lvChart" role="tabpanel"></div><aside aria-labelledby="fdH"><h2 id="fdH" class="fdh">Just played</h2><ol class="feed" id="lvFeed"></ol></aside></div>
-  <p class="hint" style="margin-top:14px">${REAL?'Checks Last.fm for new scrobbles every minute while this page is open.':'Simulated: a new scrobble arrives every 5 seconds.'} Star an entry to watch it; screen readers hear only when the #1 artist changes or a watched entry moves. Pace assumes you keep listening at this week's rate.</p>`;
+  <p class="hint" style="margin-top:14px">Checks Last.fm for new scrobbles every minute while this page is open. Star an entry to watch it; screen readers hear only when the #1 artist changes or a watched entry moves. Pace assumes you keep listening at this week's rate.</p>`;
   $('#lvCopy').onclick=e=>{const L=lvLists()[lv.tab];copyText(e.currentTarget,'Copy live chart',`${prefs.user}'s live ${lv.tab.slice(0,-1)} chart · week ${LVW} so far (${tm(lv.now)})\n`+L.map(o=>`${o.tie?'=':''}${o.rank}. ${o.name}${o.sub?' – '+o.sub:''} · ${o.plays} plays`).join('\n')+'\nCharts.fm');};
   $('#lvChart').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const id=b.dataset.w;lv.watch.has(id)?lv.watch.delete(id):lv.watch.add(id);
    try{localStorage.setItem('cfm-watch',JSON.stringify([...lv.watch]))}catch(err){}say(`${lv.watch.has(id)?'Watching':'Stopped watching'} ${id.split('|')[1]}.`);lvDraw(false);$('#lvChart').querySelector(`[data-w="${CSS.escape(id)}"]`)?.focus();});
@@ -739,13 +685,19 @@ function syncBar(){
  if(LF.busy)s.innerHTML=`<span><b>Building your charts from Last.fm</b> · <span id="syTxt">week ${p.i} of ${p.n}</span></span><div class="prog" id="syProg" role="progressbar" aria-label="Weeks loaded" aria-valuemin="0" aria-valuemax="${p.n}" aria-valuenow="${p.i}"><i style="width:${p.n?p.i/p.n*100:0}%"></i></div><button class="btn" type="button" id="syStop">Stop</button>`;
  else if(LF.err)s.innerHTML=`<span class="down"><b>${esc(LF.err)}</b></span><button class="btn" type="button" id="syRetry">Try again</button><button class="btn" type="button" id="sySet">Settings</button>`;
  else if(REAL)s.innerHTML=`<span><b>${esc(prefs.user)}</b> · ${plural(LATEST,'week')} from Last.fm · updated ${new Date(LF.data.at||Date.now()).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${LF.saveErr?' · too large to save in this browser':''}</span><button class="btn" type="button" id="syUp">Check for new weeks</button>`;
- else s.innerHTML=`<span>You're looking at sample data.</span><button class="btn pri" type="button" id="sySet">Connect Last.fm</button>`;
+ else s.innerHTML=`<span>Not connected to Last.fm yet.</span><button class="btn pri" type="button" id="sySet">Connect Last.fm</button>`;
  const on=(id,f)=>{const b=$(id);if(b)b.onclick=f;};
  on('#syStop',()=>{LF.stop=true;});on('#syRetry',()=>{LF.err='';lfInit();});on('#syUp',()=>lfBuild());
  on('#sySet',()=>{fill();dlg.showModal();$('#s-key').focus();});
 }
 async function lfBuild(){
- if(LF.busy||!prefs.key)return;
+ if(LF.busy||!prefs.key||!prefs.user)return;
+ if(!prefs.start){
+  try{const u=await lf('user.getinfo',{user:prefs.user}),r=new Date(1000*(+u.user.registered.unixtime||u.user.registered['#text']));
+   prefs.start=`${r.getFullYear()}-${String(r.getMonth()+1).padStart(2,'0')}-${String(r.getDate()).padStart(2,'0')}`;
+   try{localStorage.setItem('cfm-prefs',JSON.stringify(prefs))}catch(e){}}
+  catch(e){LF.err=e.message;syncBar();say(e.message);return;}
+ }
  LF.busy=true;LF.stop=false;LF.err='';
  const z=weekZero(),n=doneWeeks(z);
  let d=LF.data&&LF.data.z===+z?LF.data:lfLoad();
@@ -845,7 +797,8 @@ async function lvPoll(){
  lv.busy=false;
 }
 function lfInit(){
- if(!prefs.key){syncBar();return;}
+ if(!prefs.key||!prefs.user){syncBar();return;}
+ if(!prefs.start){syncBar();lfBuild();return;}
  const d=lfLoad();
  if(d&&d.z===+weekZero()&&d.weeks.length){LF.data=d;lfActivate();if(doneWeeks(weekZero())>d.weeks.length)lfBuild();}
  else{syncBar();lfBuild();}
@@ -857,7 +810,9 @@ function lfAfterSettings(changed,keyCh){
 }
 function render(){
  const v=view();
- if(REAL&&D.week!==st.week)lfLoadWeek(st.week);
+ if(!REAL){['#charts','#records','#stats','#livePage','#wkHead'].forEach(x=>$(x).hidden=true);$('#connect').hidden=false;lvRun();return;}
+ $('#connect').hidden=true;
+ if(D.week!==st.week)lfLoadWeek(st.week);
  $('#charts').hidden=v!=='charts';$('#records').hidden=v!=='records';$('#stats').hidden=v!=='stats';$('#livePage').hidden=v!=='live';$('#wkHead').hidden=v==='records'||v==='live';
  [['#navCharts','charts'],['#navStats','stats'],['#navLive','live'],['#navRecords','records']].forEach(([id,k])=>{if(k===v)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');});
  lvRun();
@@ -896,7 +851,7 @@ $('#openSettings').onclick=()=>{fill();dlg.showModal();};
 $('#cancel').onclick=()=>dlg.close();
 $('#setForm').onsubmit=e=>{e.preventDefault();
  const a=acct(),changed=a.join()!==[prefs.user,prefs.day,prefs.start,prefs.size].join();
- if(changed&&$('#confirm').hidden){$('#confirm').hidden=false;$('#save').textContent='Rebuild charts';$('#save').className='btn warn';return;}
+ if(changed&&REAL&&$('#confirm').hidden){$('#confirm').hidden=false;$('#save').textContent='Rebuild charts';$('#save').className='btn warn';return;}
  ['pr','pk','to','pp'].forEach(k=>prefs.cols[k]=$('#c-'+k).checked?1:0);
  prefs.mode=document.querySelector('[name=mode]:checked').value;
  if(changed){[prefs.user,prefs.day,prefs.start,prefs.size]=a;}
@@ -905,6 +860,7 @@ $('#setForm').onsubmit=e=>{e.preventDefault();
  dlg.close();render();say(changed?'Settings saved.':'Display settings saved.');lfAfterSettings(changed,keyCh);};
 const h0=location.hash.slice(1);if(D[h0])st.tab=h0;
 render();
+$('#cnBtn').onclick=()=>{fill();dlg.showModal();$(prefs.user?'#s-key':'#s-user').focus();};
 lfInit();
 }
 </script>
